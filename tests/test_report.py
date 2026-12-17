@@ -7,6 +7,8 @@
 import json
 from datetime import date
 
+import pytest
+
 from qgis_news_gatherer.collectors.base import CollectorResult, NewsItem
 from qgis_news_gatherer.report import ShowNotesGenerator
 
