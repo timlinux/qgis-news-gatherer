@@ -1,0 +1,126 @@
+# SPDX-FileCopyrightText: 2026 Kartoza <info@kartoza.com>
+# SPDX-License-Identifier: GPL-3.0-or-later
+name: Annual report
+
+on:
+  # WET is UTC+0 on 17 December.
+  schedule:
+    - cron: '0 12 17 12 *'
+  workflow_dispatch:
+    inputs:
+      year:
+        description: 'Year to generate, as YYYY (default: current year)'
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  report:
+    name: Gather and publish
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Work out the target year
+        id: target
+        env:
+          INPUT_YEAR: ${{ inputs.year }}
+        run: |
+          set -euo pipefail
+          year="${INPUT_YEAR:-$(date -u +%Y)}"
+          current_year="$(date -u +%Y)"
+          if ! [[ "$year" =~ ^[0-9]{4}$ ]] || [ "$year" = "0000" ] || [ "$year" -gt "$current_year" ]; then
+            echo "::error::Year must be a four-digit year no later than $current_year"
+            exit 1
+          fi
+          last_month=12
+          if [ "$year" = "$current_year" ]; then
+            last_month="$(date -u +%m)"
+          fi
+          echo "year=$year" >> "$GITHUB_OUTPUT"
+          echo "last_month=$last_month" >> "$GITHUB_OUTPUT"
+
+      - name: Install Nix
+        uses: cachix/install-nix-action@v27
+        with:
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+
+      - name: Restore the gatherer cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/qgis-news-gatherer
+          key: gatherer-annual-cache-${{ steps.target.outputs.year }}-${{ github.run_id }}
+          restore-keys: |
+            gatherer-cache-
+
+      # The published monthly reports preserve data that cannot be backfilled.
+      - name: Fetch the published site
+        uses: actions/checkout@v4
+        continue-on-error: true
+        with:
+          ref: gh-pages
+          path: .gh-pages
+
+      - name: Gather monthly reports
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TRANSIFEX_TOKEN: ${{ secrets.TRANSIFEX_TOKEN }}
+          YEAR: ${{ steps.target.outputs.year }}
+          LAST_MONTH: ${{ steps.target.outputs.last_month }}
+        run: |
+          set -euo pipefail
+          mkdir -p annual-months
+          for number in $(seq 1 "$((10#$LAST_MONTH))"); do
+            month="$(printf '%s-%02d' "$YEAR" "$number")"
+            published=".gh-pages/reports/qgis-news-$month.pdf"
+            # Always refresh the current month, which may not have ended yet.
+            if [ "$month" != "$(date -u +%Y-%m)" ] && [ -f "$published" ]; then
+              cp "$published" "annual-months/qgis-news-$month.pdf"
+            else
+              nix run .#report-pdf "$month"
+              mv "qgis-news-$month.pdf" "annual-months/"
+            fi
+          done
+          rm -rf .gh-pages
+
+      - name: Generate the annual report
+        env:
+          YEAR: ${{ steps.target.outputs.year }}
+          LAST_MONTH: ${{ steps.target.outputs.last_month }}
+        run: |
+          set -euo pipefail
+          mkdir -p docs/reports
+          nix develop --command python scripts/generate_annual_report.py "$YEAR" \
+            --last-month "$((10#$LAST_MONTH))" --reports-dir annual-months \
+            --output "docs/reports/qgis-news-$YEAR.pdf"
+
+      - name: Keep a copy as a workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: qgis-news-${{ steps.target.outputs.year }}
+          path: docs/reports/qgis-news-${{ steps.target.outputs.year }}.pdf
+          retention-days: 90
+
+      - name: Publish the site with the new report
+        uses: ./.github/actions/publish-site
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Summary
+        env:
+          YEAR: ${{ steps.target.outputs.year }}
+        run: |
+          {
+            echo "## QGIS news year in review for $YEAR"
+            echo
+            echo "Published to the [report archive](https://timlinux.github.io/qgis-news-gatherer/reports/)."
+            echo
+            echo "- [Direct PDF](https://timlinux.github.io/qgis-news-gatherer/reports/qgis-news-$YEAR.pdf)"
+          } >> "$GITHUB_STEP_SUMMARY"

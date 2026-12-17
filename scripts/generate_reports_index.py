@@ -94,7 +94,7 @@ class Report:
     @property
     def sort_key(self) -> tuple[int, int]:
         """Chronological sort key."""
-        return (self.year, self.month or 13)
+        return (self.year, self.month * 2 if self.month else 23)
 
 
 def find_reports(reports_dir: Path) -> list[Report]:

@@ -17,7 +17,7 @@ Every release, pull request, blog post, forum thread, user group and video
 
 <div class="kz-cta" markdown>
 [:material-rocket-launch: Get Started](getting-started/index.md){ .kz-cta__primary }
-[:material-file-document-multiple: Monthly Reports](reports/index.md){ .kz-cta__secondary }
+[:material-file-document-multiple: News Reports](reports/index.md){ .kz-cta__secondary }
 [:simple-github: GitHub](https://github.com/timlinux/qgis-news-gatherer){ .kz-cta__secondary }
 </div>
 

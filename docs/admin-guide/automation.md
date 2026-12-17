@@ -1,11 +1,30 @@
 <!-- SPDX-FileCopyrightText: 2026 Kartoza <info@kartoza.com> -->
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 
-# Monthly Automation
+# Report Automation
 
 The last Thursday of every month at 06:00 UTC, a GitHub Action gathers the
 month, renders the PDF and publishes it to the [report
 archive](../reports/index.md).
+
+An annual year-to-date report is published on **17 December at 12:00 WET**
+(12:00 UTC). It combines January through December as bookmarked monthly
+reports, using the published PDFs where available and gathering any missing
+months. December is gathered afresh, so it only includes news available when
+the job runs. The same archive and publication lock are used for both jobs.
+
+The annual workflow can also be run manually:
+
+```bash
+gh workflow run annual-report.yml
+gh workflow run annual-report.yml -f year=2025
+```
+
+For the current year, a manual run includes January through the current month;
+for a past year it includes all twelve months. Future years are rejected.
+When a monthly PDF is missing, it must be regenerated from live sources.
+Historical feeds and YouTube results may no longer be available, so these
+backfilled months can be incomplete.
 
 ```mermaid
 graph LR

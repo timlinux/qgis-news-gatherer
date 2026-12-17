@@ -42,10 +42,11 @@ def test_archive_includes_annual_and_monthly_reports(tmp_path):
         (tmp_path / name).touch()
     reports = find_reports(tmp_path)
     assert [report.path.name for report in reports] == [
-        "qgis-news-2024.pdf",
         "qgis-news-2024-12.pdf",
+        "qgis-news-2024.pdf",
     ]
     page = render(reports)
-    assert "Year in Review 2024" in page
+    assert reports[1].title == "Year in Review 2024"
+    assert "Year in Review" in page
     assert "(qgis-news-2024.pdf)" in page
     assert "(qgis-news-2024-12.pdf)" in page

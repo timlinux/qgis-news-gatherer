@@ -15,7 +15,7 @@ For whoever keeps the gatherer running and the archive published.
 
     [:octicons-arrow-right-24: Settings](configuration.md)
 
--   :material-robot:{ .lg .middle } __Monthly Automation__
+-   :material-robot:{ .lg .middle } __Report Automation__
 
     ---
 
