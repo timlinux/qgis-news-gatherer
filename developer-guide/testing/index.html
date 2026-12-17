@@ -26,7 +26,7 @@
       
       
       <link rel="icon" href="../../assets/brand/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -60,7 +60,7 @@
     
       <link rel="stylesheet" href="../../stylesheets/extra.css">
     
-    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -921,7 +921,7 @@
   <span class="md-ellipsis">
     
   
-    Monthly Automation
+    Report Automation
   
 
     
@@ -1624,14 +1624,6 @@ shape. It documents the shape and keeps each test readable:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>nix<span class="w"> </span>run<span class="w"> </span>.#lint
 </span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>nix<span class="w"> </span>run<span class="w"> </span>.#test
 </span></code></pre></div>
-<div class="admonition note">
-<p class="admonition-title">Known failures</p>
-<p>Four tests in <code>tests/test_report.py</code> currently fail. They exercise an
-<code>add_custom_chapter</code> API and Introduction/Wrap-up chapters that were
-removed from <code>ShowNotesGenerator</code>. They are stale tests for a removed
-feature, not a regression &mdash; decide whether to restore the feature or
-delete the tests before treating a green run as the bar.</p>
-</div>
 
 
 
