@@ -6,7 +6,7 @@
 
 import re
 
-from bs4 import BeautifulSoup
+from bs4 import BeautifulSoup, Tag
 
 from qgis_news_gatherer.collectors.base import (
     BaseCollector,
@@ -84,7 +84,7 @@ class ConferencesCollector(BaseCollector):
         registration = soup.find(
             ["a", "button"], string=re.compile(r"register|sign up|tickets", re.I)
         )
-        registration_url = registration.get("href") if registration else None
+        registration_url = registration.get("href") if isinstance(registration, Tag) else None
 
         description_parts = []
         if event_dates:
@@ -108,7 +108,7 @@ class ConferencesCollector(BaseCollector):
 
         # Look for program/schedule items
         schedule_section = soup.find(id=re.compile(r"program|schedule|agenda"))
-        if schedule_section:
+        if isinstance(schedule_section, Tag):
             for item in schedule_section.find_all(["li", "div", "article"])[:10]:
                 item_text = item.get_text(strip=True)
                 if len(item_text) > 20:

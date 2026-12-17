@@ -53,9 +53,9 @@ class TestShowNotesGenerator:
         )
         chapters = report._calculate_chapters()
 
-        assert len(chapters) >= 2  # At least intro and outro
-        assert chapters[0]["title"] == "Introduction"
-        assert chapters[-1]["title"] == "Wrap-up & Next Month"
+        assert chapters == [
+            {"title": "Releases", "item_count": 1, "seconds": 30, "timestamp": "0:30"}
+        ]
 
     def test_calculate_chapters_includes_sections(self) -> None:
         """Test that chapters include sections with content."""
@@ -210,20 +210,40 @@ class TestShowNotesGenerator:
         assert "QGIS Year at a Glance" in html
         assert "TODAY ·" in html
 
-    def test_custom_chapter_timing(self) -> None:
-        """Test setting custom section duration."""
+    @pytest.mark.parametrize(
+        ("item_count", "next_timestamp"), [(1, "1:15"), (4, "1:30"), (20, "3:00")]
+    )
+    def test_chapter_timing(self, item_count: int, next_timestamp: str) -> None:
+        """Test section pacing and its minimum and maximum durations."""
         report = ShowNotesGenerator(date(2026, 3, 1))
-        report.set_chapter_timing("releases", 300)  # 5 minutes
-        assert report.section_durations["releases"] == 300
+        report.add_result(
+            CollectorResult(
+                section_name="releases",
+                section_title="Releases",
+                items=[NewsItem(title=f"Item {i}") for i in range(item_count)],
+            )
+        )
+        report.add_result(
+            CollectorResult(
+                section_name="news",
+                section_title="News",
+                items=[NewsItem(title="News item")],
+            )
+        )
+        assert report._calculate_chapters()[1]["timestamp"] == next_timestamp
 
-    def test_add_custom_chapter(self) -> None:
-        """Test adding custom chapter markers."""
+    def test_chapters_exclude_errors(self) -> None:
+        """Test failed sections do not create chapters."""
         report = ShowNotesGenerator(date(2026, 3, 1))
-        report.add_custom_chapter("Sponsor Message", 120, "Thank our sponsors")
-
-        assert len(report.custom_chapters) == 1
-        assert report.custom_chapters[0]["title"] == "Sponsor Message"
-        assert report.custom_chapters[0]["timestamp_seconds"] == 120
+        report.add_result(
+            CollectorResult(
+                section_name="failed",
+                section_title="Failed",
+                items=[NewsItem(title="Item")],
+                error="Failed",
+            )
+        )
+        assert report._calculate_chapters() == []
 
     def test_chapters_sorted_by_timestamp(self) -> None:
         """Test that chapters are sorted by timestamp."""
@@ -235,12 +255,20 @@ class TestShowNotesGenerator:
                 items=[NewsItem(title="v1.0")],
             )
         )
-        report.add_custom_chapter("Mid-video Message", 30)
+        report.add_result(
+            CollectorResult(
+                section_name="news",
+                section_title="News",
+                items=[NewsItem(title="News item")],
+            )
+        )
 
         chapters = report._calculate_chapters()
 
-        timestamps = [ch["timestamp_seconds"] for ch in chapters]
-        assert timestamps == sorted(timestamps)
+        assert [(ch["title"], ch["seconds"]) for ch in chapters] == [
+            ("Releases", 30),
+            ("News", 75),
+        ]
 
     def test_summary_statistics(self) -> None:
         """Test summary statistics in markdown."""

@@ -7,6 +7,7 @@
 YouTube collection lives in :mod:`qgis_news_gatherer.collectors.youtube`.
 """
 
+import contextlib
 import re
 from datetime import datetime
 
@@ -59,12 +60,10 @@ class MastodonCollector(BaseCollector):
                     created = post.get("created_at", "")
                     post_date = None
                     if created:
-                        try:
+                        with contextlib.suppress(ValueError, TypeError):
                             post_date = datetime.fromisoformat(
                                 created.replace("Z", "+00:00")
                             ).date()
-                        except (ValueError, TypeError):
-                            pass
 
                     if not self.is_in_month(post_date):
                         continue
@@ -109,9 +108,7 @@ class MastodonCollector(BaseCollector):
                 self.log_verbose(f"Error fetching from {instance}: {e}")
 
         # Sort by engagement, take top 5
-        all_posts.sort(
-            key=lambda x: x.metadata.get("engagement", 0), reverse=True
-        )
+        all_posts.sort(key=lambda x: x.metadata.get("engagement", 0), reverse=True)
         items = all_posts[:5]
 
         # Enrich descriptions with engagement stats. Plain text only \u2014

@@ -43,9 +43,7 @@ def _video_renderer(
             "viewCountText": {"simpleText": views},
             "ownerText": {"runs": [{"text": channel}]},
             "navigationEndpoint": {
-                "commandMetadata": {
-                    "webCommandMetadata": {"url": f"/watch?v={video_id}"}
-                }
+                "commandMetadata": {"webCommandMetadata": {"url": f"/watch?v={video_id}"}}
             },
         }
     }
@@ -55,9 +53,7 @@ def _shorts_lockup(video_id: str, title: str, views: str = "5.2K views") -> dict
     """Build a shortsLockupViewModel node (current Shorts shape)."""
     return {
         "shortsLockupViewModel": {
-            "onTap": {
-                "innertubeCommand": {"reelWatchEndpoint": {"videoId": video_id}}
-            },
+            "onTap": {"innertubeCommand": {"reelWatchEndpoint": {"videoId": video_id}}},
             "overlayMetadata": {
                 "primaryText": {"content": title},
                 "secondaryText": {"content": views},
@@ -90,11 +86,7 @@ def _search_page(*nodes: dict) -> str:
             }
         }
     }
-    return (
-        "<html><script>var ytInitialData = "
-        + json.dumps(payload)
-        + ";</script></html>"
-    )
+    return "<html><script>var ytInitialData = " + json.dumps(payload) + ";</script></html>"
 
 
 class TestParsingHelpers:
@@ -191,18 +183,17 @@ def _collector(
     collector = cls(ReportConfig(target_month=month))
     collector.today = lambda: today
     collector._client = httpx.AsyncClient(
-        transport=httpx.MockTransport(
-            lambda request: httpx.Response(200, text=page)
-        )
+        transport=httpx.MockTransport(lambda _request: httpx.Response(200, text=page))
     )
     return collector
 
 
+@pytest.mark.usefixtures("isolated_cache")
 class TestYouTubeVideosCollector:
     """Tests for the long form video collector."""
 
     @pytest.mark.asyncio
-    async def test_collects_videos_only(self, isolated_cache) -> None:
+    async def test_collects_videos_only(self) -> None:
         """Long form videos are collected; Shorts are left to the other section."""
         page = _search_page(
             _video_renderer("v1", "QGIS 4.0 tour", views="5,000 views"),
@@ -222,7 +213,7 @@ class TestYouTubeVideosCollector:
         assert all(i.metadata["highlight"] is False for i in videos)
 
     @pytest.mark.asyncio
-    async def test_top_videos_highlighted(self, isolated_cache) -> None:
+    async def test_top_videos_highlighted(self) -> None:
         """The most watched videos are flagged once there is a field to lead."""
         page = _search_page(
             *(
@@ -241,7 +232,7 @@ class TestYouTubeVideosCollector:
         assert videos[0].metadata["views"] == 5000
 
     @pytest.mark.asyncio
-    async def test_emits_summary_item(self, isolated_cache) -> None:
+    async def test_emits_summary_item(self) -> None:
         """A summary item carries the counts that drive the infographic."""
         page = _search_page(
             _video_renderer("v1", "QGIS Tutorial: joins"),
@@ -260,9 +251,7 @@ class TestYouTubeVideosCollector:
         assert "2026-08" in meta["history"]
 
     @pytest.mark.asyncio
-    async def test_summary_describes_only_the_shown_top_performers(
-        self, isolated_cache, monkeypatch
-    ) -> None:
+    async def test_summary_describes_only_the_shown_top_performers(self, monkeypatch) -> None:
         """The summary counts the displayed top-N, not a claimed grand total.
 
         A single page/query scrape can never see everything YouTube has for
@@ -288,9 +277,7 @@ class TestYouTubeVideosCollector:
         assert "Top 2" in summary.title
 
     @pytest.mark.asyncio
-    async def test_previous_month_count_from_history(
-        self, isolated_cache, monkeypatch
-    ) -> None:
+    async def test_previous_month_count_from_history(self, isolated_cache) -> None:
         """Counts recorded by an earlier run drive the month-on-month delta."""
         (isolated_cache / "youtube_history.json").write_text(
             json.dumps({"2026-07": {"videos": 5, "tutorials": 2}})
@@ -305,7 +292,7 @@ class TestYouTubeVideosCollector:
         assert summary.metadata["previous_count"] == 5
 
     @pytest.mark.asyncio
-    async def test_unparseable_page_is_an_error(self, isolated_cache) -> None:
+    async def test_unparseable_page_is_an_error(self) -> None:
         """A page without ytInitialData surfaces as a collector error."""
         collector = _collector(YouTubeVideosCollector, "<html>blocked</html>")
         result = await collector.collect()
@@ -315,11 +302,9 @@ class TestYouTubeVideosCollector:
         assert result.items == []
 
     @pytest.mark.asyncio
-    async def test_old_videos_excluded(self, isolated_cache) -> None:
+    async def test_old_videos_excluded(self) -> None:
         """Videos published outside the target month are dropped."""
-        page = _search_page(
-            _video_renderer("old", "QGIS retrospective", published="4 months ago")
-        )
+        page = _search_page(_video_renderer("old", "QGIS retrospective", published="4 months ago"))
         collector = _collector(YouTubeVideosCollector, page)
         result = await collector.collect()
         await collector.close()
@@ -327,13 +312,12 @@ class TestYouTubeVideosCollector:
         assert result.items == []
 
 
+@pytest.mark.usefixtures("isolated_cache")
 class TestYouTubeShortsCollector:
     """Tests for the Shorts collector."""
 
     @pytest.mark.asyncio
-    async def test_collects_both_shorts_shapes(
-        self, isolated_cache, monkeypatch
-    ) -> None:
+    async def test_collects_both_shorts_shapes(self) -> None:
         """Both the viewModel and legacy reel shapes are parsed."""
         page = _search_page(
             _shorts_lockup("s1", "Quick QGIS tip", views="5.2K views"),
@@ -350,23 +334,17 @@ class TestYouTubeShortsCollector:
         assert shorts[0].metadata["views"] == 5200
 
     @pytest.mark.asyncio
-    async def test_short_video_renderer_counted_as_short(
-        self, isolated_cache, monkeypatch
-    ) -> None:
+    async def test_short_video_renderer_counted_as_short(self) -> None:
         """A sub-3-minute videoRenderer is treated as a Short."""
         page = _search_page(_video_renderer("v1", "QGIS in 60 seconds", length="0:58"))
         collector = _collector(YouTubeShortsCollector, page)
         result = await collector.collect()
         await collector.close()
 
-        assert [i.metadata["video_id"] for i in result.items if i.category == "Short"] == [
-            "v1"
-        ]
+        assert [i.metadata["video_id"] for i in result.items if i.category == "Short"] == ["v1"]
 
     @pytest.mark.asyncio
-    async def test_undated_shorts_dropped_for_past_months(
-        self, isolated_cache, monkeypatch
-    ) -> None:
+    async def test_undated_shorts_dropped_for_past_months(self) -> None:
         """Shorts carry no date, so they are only kept for the current month."""
         collector = _collector(
             YouTubeShortsCollector,

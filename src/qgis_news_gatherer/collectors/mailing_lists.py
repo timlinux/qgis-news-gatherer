@@ -4,10 +4,11 @@
 
 """Mailing list archive collector."""
 
+import contextlib
 import re
 from datetime import datetime
 
-from bs4 import BeautifulSoup
+from bs4 import BeautifulSoup, Tag
 
 from qgis_news_gatherer.collectors.base import BaseCollector, CollectorResult, NewsItem
 
@@ -75,10 +76,8 @@ class MailingListsCollector(BaseCollector):
             # links inside it — top-level threads and nested replies share
             # the same subject after normalization, so dedup handles both.
             thread_list = soup.find("ul", class_="thread") or soup.find("ul")
-            if thread_list:
-                self._absorb_links(
-                    thread_list.find_all("a"), threads, year, month_name
-                )
+            if isinstance(thread_list, Tag):
+                self._absorb_links(thread_list.find_all("a"), threads, year, month_name)
 
             # Fall back to the date index if the thread page is empty/missing.
             if not threads:
@@ -87,9 +86,7 @@ class MailingListsCollector(BaseCollector):
                     date_response = await self.client.get(date_url)
                     if date_response.status_code == 200:
                         date_soup = BeautifulSoup(date_response.text, "lxml")
-                        self._absorb_links(
-                            date_soup.find_all("a"), threads, year, month_name
-                        )
+                        self._absorb_links(date_soup.find_all("a"), threads, year, month_name)
                 except Exception:
                     pass
 
@@ -172,12 +169,10 @@ class MailingListsCollector(BaseCollector):
                     author = author_elem.get_text(strip=True)
                 date_elem = parent.find("span", class_="date")
                 if date_elem:
-                    try:
+                    with contextlib.suppress(ValueError):
                         post_date = datetime.strptime(
                             date_elem.get_text(strip=True), "%Y-%m-%d"
                         ).date()
-                    except ValueError:
-                        pass
 
             threads[key] = NewsItem(
                 title=subject[:200],

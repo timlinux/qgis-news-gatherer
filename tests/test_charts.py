@@ -118,6 +118,14 @@ class TestYearTimelineSvg:
         """
         svg = generate_year_timeline_svg(date(2026, 6, 1))
         for month in [
-            "FEB", "MAR", "APR", "JUN", "JUL", "AUG", "OCT", "NOV", "DEC",
+            "FEB",
+            "MAR",
+            "APR",
+            "JUN",
+            "JUL",
+            "AUG",
+            "OCT",
+            "NOV",
+            "DEC",
         ]:
             assert svg.count(f">{month}<") == 1

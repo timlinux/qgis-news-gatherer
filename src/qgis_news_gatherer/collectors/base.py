@@ -6,7 +6,7 @@
 
 from __future__ import annotations
 
-import asyncio
+import contextlib
 import json
 import re
 from abc import ABC, abstractmethod
@@ -15,13 +15,12 @@ from datetime import date as date_type
 from datetime import datetime
 from pathlib import Path
 from time import mktime
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 import httpx
 from rich.console import Console
 
 from qgis_news_gatherer.config import ReportConfig, settings
-
 
 # Pictographic emoji ranges that render via Noto Color Emoji at full glyph
 # size in WeasyPrint. Strip them from user-supplied content to keep inline
@@ -29,18 +28,18 @@ from qgis_news_gatherer.config import ReportConfig, settings
 # without VS16) are left alone.
 _EMOJI_RE = re.compile(
     "["
-    "\U0001F300-\U0001F5FF"  # symbols & pictographs
-    "\U0001F600-\U0001F64F"  # emoticons
-    "\U0001F680-\U0001F6FF"  # transport & map
-    "\U0001F700-\U0001F77F"  # alchemical
-    "\U0001F780-\U0001F7FF"  # geometric shapes ext
-    "\U0001F800-\U0001F8FF"  # supplemental arrows-c
-    "\U0001F900-\U0001F9FF"  # supplemental symbols & pictographs
-    "\U0001FA00-\U0001FA6F"  # chess symbols
-    "\U0001FA70-\U0001FAFF"  # symbols & pictographs ext-a
-    "\U00002600-\U000026FF"  # miscellaneous symbols (sun, star, etc.)
-    "\U00002700-\U000027BF"  # dingbats
-    "\U0001F1E6-\U0001F1FF"  # regional indicators (flags)
+    "\U0001f300-\U0001f5ff"  # symbols & pictographs
+    "\U0001f600-\U0001f64f"  # emoticons
+    "\U0001f680-\U0001f6ff"  # transport & map
+    "\U0001f700-\U0001f77f"  # alchemical
+    "\U0001f780-\U0001f7ff"  # geometric shapes ext
+    "\U0001f800-\U0001f8ff"  # supplemental arrows-c
+    "\U0001f900-\U0001f9ff"  # supplemental symbols & pictographs
+    "\U0001fa00-\U0001fa6f"  # chess symbols
+    "\U0001fa70-\U0001faff"  # symbols & pictographs ext-a
+    "\U00002600-\U000026ff"  # miscellaneous symbols (sun, star, etc.)
+    "\U00002700-\U000027bf"  # dingbats
+    "\U0001f1e6-\U0001f1ff"  # regional indicators (flags)
     "\ufe0f"  # VS16 emoji presentation selector
     "]+",
     flags=re.UNICODE,
@@ -159,7 +158,7 @@ class BaseCollector(ABC):
             await self._client.aclose()
             self._client = None
 
-    async def __aenter__(self) -> "BaseCollector":
+    async def __aenter__(self) -> BaseCollector:
         return self
 
     async def __aexit__(self, exc_type: Any, exc_val: Any, exc_tb: Any) -> None:
@@ -198,7 +197,7 @@ class BaseCollector(ABC):
         path = self._cache_path()
         if not path.exists():
             return False
-        age_seconds = (datetime.now().timestamp() - path.stat().st_mtime)
+        age_seconds = datetime.now().timestamp() - path.stat().st_mtime
         max_age = settings.cache_ttl_hours * 3600
         return age_seconds < max_age
 
@@ -220,20 +219,20 @@ class BaseCollector(ABC):
             for item_data in data.get("items", []):
                 item_date = None
                 if item_data.get("date"):
-                    try:
+                    with contextlib.suppress(ValueError, TypeError):
                         item_date = date_type.fromisoformat(item_data["date"])
-                    except (ValueError, TypeError):
-                        pass
-                items.append(NewsItem(
-                    title=item_data.get("title", ""),
-                    url=item_data.get("url"),
-                    description=item_data.get("description"),
-                    date=item_date,
-                    author=item_data.get("author"),
-                    category=item_data.get("category"),
-                    tags=item_data.get("tags", []),
-                    metadata=item_data.get("metadata", {}),
-                ))
+                items.append(
+                    NewsItem(
+                        title=item_data.get("title", ""),
+                        url=item_data.get("url"),
+                        description=item_data.get("description"),
+                        date=item_date,
+                        author=item_data.get("author"),
+                        category=item_data.get("category"),
+                        tags=item_data.get("tags", []),
+                        metadata=item_data.get("metadata", {}),
+                    )
+                )
             result = CollectorResult(
                 section_name=data.get("section_name", self.section_name),
                 section_title=data.get("section_title", self.section_title),
@@ -283,7 +282,7 @@ class BaseCollector(ABC):
                 section_title=self.section_title,
                 error=f"HTTP error: {e}",
             )
-        except asyncio.TimeoutError:
+        except TimeoutError:
             self.log_error("Request timed out")
             cached = self._load_cache()
             if cached is not None:

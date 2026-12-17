@@ -4,6 +4,7 @@
 
 """Changelog scraper for changelog.qgis.org."""
 
+import contextlib
 import re
 from datetime import datetime
 
@@ -57,10 +58,8 @@ class ChangelogCollector(BaseCollector):
                 try:
                     release_date = datetime.strptime(date_text, "%Y-%m-%d").date()
                 except ValueError:
-                    try:
+                    with contextlib.suppress(ValueError):
                         release_date = datetime.strptime(date_text, "%B %d, %Y").date()
-                    except ValueError:
-                        pass
 
             # Find feature entries
             feature_lists = section.find_all("ul", class_=re.compile(r"feature|changelog"))
@@ -111,9 +110,7 @@ class ChangelogCollector(BaseCollector):
                     )
 
         if not items:
-            warnings.append(
-                "Could not parse changelog structure - page format may have changed"
-            )
+            warnings.append("Could not parse changelog structure - page format may have changed")
 
         self.log_verbose(f"Found {len(items)} changelog entries")
         return CollectorResult(

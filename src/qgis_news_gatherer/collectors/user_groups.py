@@ -7,6 +7,8 @@
 import re
 from datetime import datetime
 
+import httpx
+
 from qgis_news_gatherer.collectors.base import BaseCollector, CollectorResult, NewsItem
 from qgis_news_gatherer.config import settings
 
@@ -17,7 +19,9 @@ class UserGroupsCollector(BaseCollector):
     section_name = "user_groups"
     section_title = "User Groups"
 
-    GROUPS_PAGE_URL = "https://raw.githubusercontent.com/qgis/QGIS-Website/main/content/community/groups.md"
+    GROUPS_PAGE_URL = (
+        "https://raw.githubusercontent.com/qgis/QGIS-Website/main/content/community/groups.md"
+    )
     GROUPS_WEB_URL = "https://qgis.org/community/groups/"
 
     async def collect(self) -> CollectorResult:
@@ -71,9 +75,7 @@ class UserGroupsCollector(BaseCollector):
 
         # 2. Find groups registered in the target year
         target_year = str(self.config.target_month.year)
-        new_this_year = [
-            g for g in active_groups if g.get("registered_year") == target_year
-        ]
+        new_this_year = [g for g in active_groups if g.get("registered_year") == target_year]
         for group in new_this_year:
             items.append(
                 NewsItem(
@@ -130,11 +132,9 @@ class UserGroupsCollector(BaseCollector):
         positions = [(m.start(), m.group(1)) for m in section_re.finditer(content)]
         positions.append((len(content), ""))
 
-        shortcode_re = re.compile(
-            r"\{\{<\s*rich-list\s+(.*?)\s*>\}\}", re.DOTALL
-        )
+        shortcode_re = re.compile(r"\{\{<\s*rich-list\s+(.*?)\s*>\}\}", re.DOTALL)
 
-        for (start, heading), (end, _) in zip(positions[:-1], positions[1:]):
+        for (start, heading), (end, _) in zip(positions[:-1], positions[1:], strict=False):
             year_match = re.search(r"(\d{4})", heading)
             is_removed = heading.lower().startswith("removed")
             current_year = year_match.group(1) if year_match else ""
@@ -176,16 +176,24 @@ class UserGroupsCollector(BaseCollector):
         name_lower = name.lower()
         # Remove common prefixes
         for prefix in [
-            "qgis user group", "qgis users group", "qgis usergroup",
-            "qgis anwendergruppe", "gruppo degli utenti italiani di qgis",
-            "groupe des utilisateurs de qgis", "asociación",
-            "asociación qgis", "grupo de usuarios qgis",
-            "komunitas pengguna qgis", "polska grupa użytkowników qgis",
-            "asociația utilizatorilor qgis", "association of qgis users in",
-            "qgis brugergruppe", "qgis gebruikersgroep",
+            "qgis user group",
+            "qgis users group",
+            "qgis usergroup",
+            "qgis anwendergruppe",
+            "gruppo degli utenti italiani di qgis",
+            "groupe des utilisateurs de qgis",
+            "asociación",
+            "asociación qgis",
+            "grupo de usuarios qgis",
+            "komunitas pengguna qgis",
+            "polska grupa użytkowników qgis",
+            "asociația utilizatorilor qgis",
+            "association of qgis users in",
+            "qgis brugergruppe",
+            "qgis gebruikersgroep",
         ]:
             if name_lower.startswith(prefix):
-                return name[len(prefix):].strip().strip("()")
+                return name[len(prefix) :].strip().strip("()")
 
         # Try extracting from "QGIS Country" pattern
         if name_lower.startswith("qgis "):
@@ -196,17 +204,12 @@ class UserGroupsCollector(BaseCollector):
 
         return name
 
-    async def _check_groups_page_changes(
-        self, items: list[NewsItem], warnings: list[str]
-    ) -> None:
+    async def _check_groups_page_changes(self, items: list[NewsItem], _warnings: list[str]) -> None:
         """Check for recent commits to the groups page in the website repo."""
         month_start = self.config.month_start().isoformat()
         month_end = self.config.month_end().isoformat()
 
-        url = (
-            f"{settings.github_api_url}/repos/{settings.qgis_website_repo}"
-            f"/commits"
-        )
+        url = f"{settings.github_api_url}/repos/{settings.qgis_website_repo}/commits"
         params = {
             "path": "content/community/groups.md",
             "since": f"{month_start}T00:00:00Z",
@@ -223,9 +226,7 @@ class UserGroupsCollector(BaseCollector):
             for commit in commits:
                 message = commit.get("commit", {}).get("message", "")
                 first_line = message.split("\n")[0]
-                commit_date_str = (
-                    commit.get("commit", {}).get("committer", {}).get("date")
-                )
+                commit_date_str = commit.get("commit", {}).get("committer", {}).get("date")
                 commit_date = None
                 if commit_date_str:
                     commit_date = datetime.fromisoformat(
@@ -236,11 +237,9 @@ class UserGroupsCollector(BaseCollector):
                     NewsItem(
                         title=f"Groups page updated: {first_line}",
                         url=commit.get("html_url"),
-                        description=f"Change to the QGIS user groups page",
+                        description="Change to the QGIS user groups page",
                         date=commit_date,
-                        author=commit.get("commit", {})
-                        .get("author", {})
-                        .get("name"),
+                        author=commit.get("commit", {}).get("author", {}).get("name"),
                         category="update",
                     )
                 )
@@ -251,7 +250,7 @@ class UserGroupsCollector(BaseCollector):
         self,
         groups: list[dict],
         items: list[NewsItem],
-        warnings: list[str],
+        _warnings: list[str],
     ) -> None:
         """Check a selection of user group websites for recent activity."""
         # Known user group RSS/blog feeds to check
@@ -270,24 +269,18 @@ class UserGroupsCollector(BaseCollector):
 
         for domain, feed_url in known_feeds.items():
             try:
-                response = await self.client.get(
-                    feed_url, timeout=httpx.Timeout(10)
-                )
+                response = await self.client.get(feed_url, timeout=httpx.Timeout(10))
                 if response.status_code != 200:
                     continue
 
                 feed = feedparser.parse(response.text)
                 for entry in feed.entries[:5]:
                     # Check if published in the target month
-                    published = entry.get("published_parsed") or entry.get(
-                        "updated_parsed"
-                    )
+                    published = entry.get("published_parsed") or entry.get("updated_parsed")
                     if not published:
                         continue
 
-                    entry_date = datetime(
-                        *published[:6]
-                    ).date()
+                    entry_date = datetime(*published[:6]).date()
 
                     if self.is_in_month(entry_date):
                         group_name = None

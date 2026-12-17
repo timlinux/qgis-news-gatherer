@@ -142,7 +142,7 @@ nav:
   - Administrator Guide:
     - admin-guide/index.md
     - Configuration: admin-guide/configuration.md
-    - Monthly Automation: admin-guide/automation.md
+    - Report Automation: admin-guide/automation.md
   - Developer Guide:
     - developer-guide/index.md
     - Project Structure: developer-guide/project-structure.md

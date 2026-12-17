@@ -13,6 +13,7 @@ from rich.console import Console
 from rich.progress import Progress, SpinnerColumn, TextColumn
 
 from qgis_news_gatherer import __version__
+from qgis_news_gatherer.collectors.analytics import AnalyticsCollector, PluginStatsCollector
 from qgis_news_gatherer.collectors.base import BaseCollector
 from qgis_news_gatherer.collectors.changelog import ChangelogCollector
 from qgis_news_gatherer.collectors.conferences import ConferencesCollector
@@ -26,7 +27,6 @@ from qgis_news_gatherer.collectors.github import (
     ReleasesCollector,
     WebsiteUpdatesCollector,
 )
-from qgis_news_gatherer.collectors.analytics import AnalyticsCollector, PluginStatsCollector
 from qgis_news_gatherer.collectors.mailing_lists import (
     DeveloperMailingListsCollector,
     MailingListsCollector,
@@ -35,11 +35,11 @@ from qgis_news_gatherer.collectors.members import SustainingMembersCollector
 from qgis_news_gatherer.collectors.psc import PSCMinutesCollector
 from qgis_news_gatherer.collectors.social import MastodonCollector, PlanetCollector
 from qgis_news_gatherer.collectors.transifex import TranslationsCollector
+from qgis_news_gatherer.collectors.user_groups import UserGroupsCollector
 from qgis_news_gatherer.collectors.youtube import (
     YouTubeShortsCollector,
     YouTubeVideosCollector,
 )
-from qgis_news_gatherer.collectors.user_groups import UserGroupsCollector
 from qgis_news_gatherer.config import ReportConfig
 from qgis_news_gatherer.report import ShowNotesGenerator
 
@@ -78,7 +78,9 @@ def parse_month(value: str) -> date:
     try:
         return datetime.strptime(value, "%Y-%m").date()
     except ValueError:
-        raise click.BadParameter(f"Invalid month format: {value}. Use YYYY-MM (e.g., 2026-03)")
+        raise click.BadParameter(
+            f"Invalid month format: {value}. Use YYYY-MM (e.g., 2026-03)"
+        ) from None
 
 
 @click.command()
@@ -180,10 +182,7 @@ def main(
         return
 
     # Parse target month
-    if month_str:
-        target_month = parse_month(month_str)
-    else:
-        target_month = date.today().replace(day=1)
+    target_month = parse_month(month_str) if month_str else date.today().replace(day=1)
 
     # Parse sections
     section_list: list[str] | None = None

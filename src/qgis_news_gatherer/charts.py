@@ -12,7 +12,7 @@ import calendar
 import json
 from datetime import date
 from importlib import resources
-from typing import Any
+from typing import Any, cast
 
 # QGIS brand palette
 COLORS = {
@@ -42,8 +42,16 @@ COLORS = {
 }
 
 BAR_PALETTE = [
-    "#589632", "#7db842", "#93b023", "#3d7a1c", "#a8c94e",
-    "#4a8528", "#6aaa38", "#b5d060", "#2d6a10", "#c2dc78",
+    "#589632",
+    "#7db842",
+    "#93b023",
+    "#3d7a1c",
+    "#a8c94e",
+    "#4a8528",
+    "#6aaa38",
+    "#b5d060",
+    "#2d6a10",
+    "#c2dc78",
 ]
 
 
@@ -84,7 +92,7 @@ def _shorten_label(label: str, max_chars: int = 24) -> str:
         if len(parts) <= max_chars:
             return parts
     # For Debian/macOS etc, keep as-is if short enough
-    return label[:max_chars - 1] + "\u2026"
+    return label[: max_chars - 1] + "\u2026"
 
 
 def horizontal_bar_chart(
@@ -138,7 +146,7 @@ def horizontal_bar_chart(
     lines = [
         f'<svg xmlns="http://www.w3.org/2000/svg" '
         f'viewBox="0 0 {width} {total_height}" '
-        f'style="font-family: \'Segoe UI\', Tahoma, sans-serif; background: {COLORS["bg"]}; '
+        f"style=\"font-family: 'Segoe UI', Tahoma, sans-serif; background: {COLORS['bg']}; "
         f'border: 1px solid {COLORS["border"]}; border-radius: 6px; margin: 8px 0;">',
     ]
 
@@ -146,13 +154,15 @@ def horizontal_bar_chart(
         lines.append(
             f'<text x="{width // 2}" y="22" text-anchor="middle" '
             f'font-size="11" font-weight="600" fill="{COLORS["primary_dark"]}">'
-            f'{_escape(title)}</text>'
+            f"{_escape(title)}</text>"
         )
 
     for i, (label, value) in enumerate(data):
         y = padding_top + i * (bar_height + bar_gap)
         bar_w = (value / max_val) * chart_width if max_val else 0
-        bar_color = color or (BAR_PALETTE[i % len(BAR_PALETTE)] if multi_color else COLORS["primary"])
+        bar_color = color or (
+            BAR_PALETTE[i % len(BAR_PALETTE)] if multi_color else COLORS["primary"]
+        )
 
         display_label = _shorten_label(label, max_label_chars)
 
@@ -160,7 +170,7 @@ def horizontal_bar_chart(
         lines.append(
             f'<text x="{max_label_width}" y="{y + bar_height * 0.65}" '
             f'text-anchor="end" font-size="9" fill="{COLORS["text_light"]}">'
-            f'{_escape(display_label)}</text>'
+            f"{_escape(display_label)}</text>"
         )
 
         # Bar with rounded right end
@@ -178,7 +188,7 @@ def horizontal_bar_chart(
             lines.append(
                 f'<text x="{val_x:.1f}" y="{y + bar_height * 0.65}" '
                 f'font-size="9" font-weight="600" fill="{COLORS["text"]}">'
-                f'{_escape(val_str)}</text>'
+                f"{_escape(val_str)}</text>"
             )
 
     lines.append("</svg>")
@@ -229,7 +239,7 @@ def time_series_chart(
     lines = [
         f'<svg xmlns="http://www.w3.org/2000/svg" '
         f'viewBox="0 0 {width} {height}" '
-        f'style="font-family: \'Segoe UI\', Tahoma, sans-serif; background: {COLORS["bg"]}; '
+        f"style=\"font-family: 'Segoe UI', Tahoma, sans-serif; background: {COLORS['bg']}; "
         f'border: 1px solid {COLORS["border"]}; border-radius: 6px; margin: 8px 0;">',
     ]
 
@@ -237,7 +247,7 @@ def time_series_chart(
         lines.append(
             f'<text x="{width // 2}" y="28" text-anchor="middle" '
             f'font-size="11" font-weight="600" fill="{COLORS["primary_dark"]}">'
-            f'{_escape(title)}</text>'
+            f"{_escape(title)}</text>"
         )
 
     # Y-axis grid lines and labels (5 steps)
@@ -253,7 +263,7 @@ def time_series_chart(
         lines.append(
             f'<text x="{padding["left"] - 8}" y="{gy + 3:.1f}" '
             f'text-anchor="end" font-size="7.5" fill="{COLORS["text_muted"]}">'
-            f'{_fmt_number(grid_val)}</text>'
+            f"{_fmt_number(grid_val)}</text>"
         )
 
     # Area fill
@@ -264,8 +274,7 @@ def time_series_chart(
         area_points.append(f"{x_pos(len(data) - 1):.1f},{padding['top'] + chart_h:.1f}")
         area_points.append(f"{x_pos(0):.1f},{padding['top'] + chart_h:.1f}")
         lines.append(
-            f'<polygon points="{" ".join(area_points)}" '
-            f'fill="{line_color}" opacity="0.12"/>'
+            f'<polygon points="{" ".join(area_points)}" fill="{line_color}" opacity="0.12"/>'
         )
 
     # Line
@@ -304,7 +313,7 @@ def time_series_chart(
             lines.append(
                 f'<text x="{px:.1f}" y="{val_y:.1f}" text-anchor="middle" '
                 f'font-size="8" font-weight="600" fill="{COLORS["text"]}">'
-                f'{_fmt_number(value)}</text>'
+                f"{_fmt_number(value)}</text>"
             )
 
         # X-axis label
@@ -313,7 +322,7 @@ def time_series_chart(
         lines.append(
             f'<text x="{px:.1f}" y="{label_y}" text-anchor="middle" '
             f'font-size="8" fill="{COLORS["text_muted"]}">'
-            f'{_escape(short_label)}</text>'
+            f"{_escape(short_label)}</text>"
         )
 
     lines.append("</svg>")
@@ -354,7 +363,7 @@ def pie_chart(
     lines = [
         f'<svg xmlns="http://www.w3.org/2000/svg" '
         f'viewBox="0 0 {width} {height}" '
-        f'style="font-family: \'Segoe UI\', Tahoma, sans-serif; background: {COLORS["bg"]}; '
+        f"style=\"font-family: 'Segoe UI', Tahoma, sans-serif; background: {COLORS['bg']}; "
         f'border: 1px solid {COLORS["border"]}; border-radius: 6px; margin: 8px 0;">',
     ]
 
@@ -362,12 +371,12 @@ def pie_chart(
         lines.append(
             f'<text x="{width // 2}" y="24" text-anchor="middle" '
             f'font-size="11" font-weight="600" fill="{COLORS["primary_dark"]}">'
-            f'{_escape(title)}</text>'
+            f"{_escape(title)}</text>"
         )
 
     # Draw slices
     start_angle = -math.pi / 2  # start at top
-    for i, (label, value) in enumerate(data):
+    for i, (_label, value) in enumerate(data):
         if value == 0:
             continue
         sweep = (value / total) * 2 * math.pi
@@ -407,7 +416,7 @@ def pie_chart(
             lines.append(
                 f'<text x="{lx:.1f}" y="{ly + 3:.1f}" text-anchor="middle" '
                 f'font-size="8" font-weight="600" fill="white">'
-                f'{pct:.0f}%</text>'
+                f"{pct:.0f}%</text>"
             )
 
         start_angle = end_angle
@@ -416,7 +425,7 @@ def pie_chart(
     lines.append(
         f'<text x="{cx}" y="{cy - 4}" text-anchor="middle" '
         f'font-size="20" font-weight="700" fill="{COLORS["primary_dark"]}">'
-        f'{total}</text>'
+        f"{total}</text>"
     )
     lines.append(
         f'<text x="{cx}" y="{cy + 12}" text-anchor="middle" '
@@ -440,13 +449,13 @@ def pie_chart(
         lines.append(
             f'<text x="{legend_x + 18}" y="{ly + 10}" '
             f'font-size="9" fill="{COLORS["text_light"]}">'
-            f'{_escape(label)}</text>'
+            f"{_escape(label)}</text>"
         )
         # Value + percentage
         lines.append(
             f'<text x="{legend_x + 18}" y="{ly + 21}" '
             f'font-size="8" font-weight="600" fill="{COLORS["text"]}">'
-            f'{value:,} ({pct:.1f}%)</text>'
+            f"{value:,} ({pct:.1f}%)</text>"
         )
 
     lines.append("</svg>")
@@ -463,9 +472,21 @@ def _aggregate_platforms_by_os(data: dict[str, int]) -> dict[str, int]:
     buckets = {"Windows": 0, "Mac": 0, "Linux & Other": 0}
     mac_markers = ("mac", "darwin", "osx", "os x")
     linux_markers = (
-        "linux", "ubuntu", "debian", "fedora", "arch", "manjaro",
-        "centos", "rhel", "red hat", "suse", "mint", "pop!_os", "popos",
-        "gentoo", "alpine",
+        "linux",
+        "ubuntu",
+        "debian",
+        "fedora",
+        "arch",
+        "manjaro",
+        "centos",
+        "rhel",
+        "red hat",
+        "suse",
+        "mint",
+        "pop!_os",
+        "popos",
+        "gentoo",
+        "alpine",
     )
     for name, count in data.items():
         low = (name or "").lower()
@@ -500,43 +521,47 @@ def generate_analytics_charts(results: list[Any]) -> list[dict[str, str]]:
                 if metric == "monthly_history" and meta.get("data"):
                     data_dict = meta["data"]
                     sorted_data = sorted(data_dict.items())
-                    charts.append({
-                        "title": "QGIS Monthly Opens",
-                        "svg": time_series_chart(
-                            [(k, v) for k, v in sorted_data],
-                            title="QGIS Monthly Opens (Application Starts)",
-                            width=520,
-                            height=240,
-                        ),
-                    })
+                    charts.append(
+                        {
+                            "title": "QGIS Monthly Opens",
+                            "svg": time_series_chart(
+                                [(k, v) for k, v in sorted_data],
+                                title="QGIS Monthly Opens (Application Starts)",
+                                width=520,
+                                height=240,
+                            ),
+                        }
+                    )
 
                 elif metric == "top_countries" and meta.get("data"):
                     data_dict = meta["data"]
                     sorted_data = sorted(data_dict.items(), key=lambda x: x[1], reverse=True)[:10]
-                    charts.append({
-                        "title": "Top Countries",
-                        "svg": horizontal_bar_chart(
-                            sorted_data,
-                            title="Top 10 Countries by QGIS Opens (30 days)",
-                            width=520,
-                            max_label_width=55,
-                        ),
-                    })
+                    charts.append(
+                        {
+                            "title": "Top Countries",
+                            "svg": horizontal_bar_chart(
+                                sorted_data,
+                                title="Top 10 Countries by QGIS Opens (30 days)",
+                                width=520,
+                                max_label_width=55,
+                            ),
+                        }
+                    )
 
                 elif metric == "top_platforms" and meta.get("data"):
                     aggregated = _aggregate_platforms_by_os(meta["data"])
-                    sorted_data = sorted(
-                        aggregated.items(), key=lambda x: x[1], reverse=True
+                    sorted_data = sorted(aggregated.items(), key=lambda x: x[1], reverse=True)
+                    charts.append(
+                        {
+                            "title": "Platforms by OS",
+                            "svg": horizontal_bar_chart(
+                                sorted_data,
+                                title="Platforms by OS (30 days)",
+                                width=520,
+                                max_label_width=140,
+                            ),
+                        }
                     )
-                    charts.append({
-                        "title": "Platforms by OS",
-                        "svg": horizontal_bar_chart(
-                            sorted_data,
-                            title="Platforms by OS (30 days)",
-                            width=520,
-                            max_label_width=140,
-                        ),
-                    })
 
         elif result.section_name == "plugin_stats":
             for item in result.items:
@@ -546,57 +571,65 @@ def generate_analytics_charts(results: list[Any]) -> list[dict[str, str]]:
                 if metric == "top_downloads_30d" and meta.get("data"):
                     data_dict = meta["data"]
                     sorted_data = sorted(data_dict.items(), key=lambda x: x[1], reverse=True)[:5]
-                    charts.append({
-                        "title": "Top Plugins This Month",
-                        "svg": horizontal_bar_chart(
-                            sorted_data,
-                            title="Top 5 Plugins by Downloads (30 days)",
-                            width=520,
-                            max_label_width=150,
-                        ),
-                    })
+                    charts.append(
+                        {
+                            "title": "Top Plugins This Month",
+                            "svg": horizontal_bar_chart(
+                                sorted_data,
+                                title="Top 5 Plugins by Downloads (30 days)",
+                                width=520,
+                                max_label_width=150,
+                            ),
+                        }
+                    )
 
                 elif metric == "top_downloads_alltime" and meta.get("data"):
                     data_dict = meta["data"]
                     sorted_data = sorted(data_dict.items(), key=lambda x: x[1], reverse=True)[:5]
-                    charts.append({
-                        "title": "Top Plugins All Time",
-                        "svg": horizontal_bar_chart(
-                            sorted_data,
-                            title="Top 5 Plugins by Downloads (All Time)",
-                            width=520,
-                            max_label_width=150,
-                        ),
-                    })
+                    charts.append(
+                        {
+                            "title": "Top Plugins All Time",
+                            "svg": horizontal_bar_chart(
+                                sorted_data,
+                                title="Top 5 Plugins by Downloads (All Time)",
+                                width=520,
+                                max_label_width=150,
+                            ),
+                        }
+                    )
 
                 elif metric == "most_voted" and meta.get("data"):
                     data_dict = meta["data"]
                     sorted_data = sorted(data_dict.items(), key=lambda x: x[1], reverse=True)[:5]
-                    charts.append({
-                        "title": "Most Voted Plugins",
-                        "svg": horizontal_bar_chart(
-                            sorted_data,
-                            title="Most Voted Plugins",
-                            width=520,
-                            max_label_width=150,
-                            value_suffix=" votes",
-                            color=COLORS["gold"],
-                            multi_color=False,
-                        ),
-                    })
+                    charts.append(
+                        {
+                            "title": "Most Voted Plugins",
+                            "svg": horizontal_bar_chart(
+                                sorted_data,
+                                title="Most Voted Plugins",
+                                width=520,
+                                max_label_width=150,
+                                value_suffix=" votes",
+                                color=COLORS["gold"],
+                                multi_color=False,
+                            ),
+                        }
+                    )
 
                 elif metric == "top_countries" and meta.get("data"):
                     data_dict = meta["data"]
                     sorted_data = sorted(data_dict.items(), key=lambda x: x[1], reverse=True)[:5]
-                    charts.append({
-                        "title": "Plugin Download Countries",
-                        "svg": horizontal_bar_chart(
-                            sorted_data,
-                            title="Top 5 Plugin Download Countries",
-                            width=520,
-                            max_label_width=100,
-                        ),
-                    })
+                    charts.append(
+                        {
+                            "title": "Plugin Download Countries",
+                            "svg": horizontal_bar_chart(
+                                sorted_data,
+                                title="Top 5 Plugin Download Countries",
+                                width=520,
+                                max_label_width=100,
+                            ),
+                        }
+                    )
 
         elif result.section_name == "sustaining_members":
             for item in result.items:
@@ -604,20 +637,25 @@ def generate_analytics_charts(results: list[Any]) -> list[dict[str, str]]:
                 # Parse "Current sustaining members: 3 Flagship, 9 Large, 27 Medium, 95 Small"
                 if "Flagship" in desc and "Large" in desc:
                     import re
+
                     counts = re.findall(r"(\d+)\s+(Flagship|Large|Medium|Small)", desc)
                     if counts:
-                        pie_data = [(level, int(n)) for n, level in counts]
+                        pie_data: list[tuple[str, int | float]] = [
+                            (level, int(n)) for n, level in counts
+                        ]
                         member_colors = ["#e65100", "#1565c0", "#589632", "#93b023"]
-                        charts.append({
-                            "title": "Sustaining Members",
-                            "svg": pie_chart(
-                                pie_data,
-                                title="Sustaining Members by Level",
-                                width=520,
-                                height=280,
-                                colors=member_colors,
-                            ),
-                        })
+                        charts.append(
+                            {
+                                "title": "Sustaining Members",
+                                "svg": pie_chart(
+                                    pie_data,
+                                    title="Sustaining Members by Level",
+                                    width=520,
+                                    height=280,
+                                    colors=member_colors,
+                                ),
+                            }
+                        )
 
         elif result.section_name == "user_groups":
             for item in result.items:
@@ -631,20 +669,20 @@ def generate_analytics_charts(results: list[Any]) -> list[dict[str, str]]:
                     key=lambda x: x[0] if x[0] and x[0].isdigit() else "0",
                 )
                 if sorted_data:
-                    charts.append({
-                        "title": "User Groups",
-                        "svg": horizontal_bar_chart(
-                            sorted_data,
-                            title="User Groups Registered Per Year",
-                            width=520,
-                            max_label_width=80,
-                            multi_color=False,
-                        ),
-                    })
+                    charts.append(
+                        {
+                            "title": "User Groups",
+                            "svg": horizontal_bar_chart(
+                                sorted_data,
+                                title="User Groups Registered Per Year",
+                                width=520,
+                                max_label_width=80,
+                                multi_color=False,
+                            ),
+                        }
+                    )
 
     return charts
-
-
 
 
 # --- YEAR-AT-A-GLANCE TIMELINE -------------------------------------------
@@ -681,12 +719,14 @@ def _load_timeline_data() -> dict:
     QGIS event calendar can be updated without touching chart logic.
     """
     raw = resources.files("qgis_news_gatherer.data").joinpath("timeline.json").read_text()
-    return json.loads(raw)
+    return cast(dict, json.loads(raw))
 
 
 _TIMELINE_DATA = _load_timeline_data()
 
-_TIMELINE_REF_YEAR = _TIMELINE_DATA["reference_year"]  # non-leap year, used only for day-of-year math
+_TIMELINE_REF_YEAR = _TIMELINE_DATA[
+    "reference_year"
+]  # non-leap year, used only for day-of-year math
 
 _TIMELINE_CATEGORY_COLORS = {
     key: COLORS[spec["color"]] for key, spec in _TIMELINE_DATA["categories"].items()
@@ -699,8 +739,16 @@ _TIMELINE_CATEGORY_LABELS = {
 # (key, label, month, day, category, size, note, label_side)
 # size: "major" (ringed, larger) or "minor". label_side: -1 above, +1 below.
 _TIMELINE_EVENTS = [
-    (e["key"], e["label"], e["month"], e["day"], e["category"], e["size"], e["note"],
-     e["label_side"])
+    (
+        e["key"],
+        e["label"],
+        e["month"],
+        e["day"],
+        e["category"],
+        e["size"],
+        e["note"],
+        e["label_side"],
+    )
     for e in _TIMELINE_DATA["events"]
 ]
 
@@ -749,18 +797,20 @@ def _timeline_card_layout(width: float, height: float) -> list[dict]:
         end_month = spec["end_month"]
         end_day = calendar.monthrange(_TIMELINE_REF_YEAR, end_month)[1]
         end_doy = _timeline_doy(end_month, end_day) + 1  # exclusive
-        cards.append({
-            **spec,
-            "x": card_x,
-            "y": card_y,
-            "w": card_w,
-            "h": card_h,
-            "line_y": card_y + 72,
-            "x0": card_x + 34,
-            "x1": card_x + card_w - 34,
-            "start_doy": start_doy,
-            "end_doy": end_doy,
-        })
+        cards.append(
+            {
+                **spec,
+                "x": card_x,
+                "y": card_y,
+                "w": card_w,
+                "h": card_h,
+                "line_y": card_y + 72,
+                "x0": card_x + 34,
+                "x1": card_x + card_w - 34,
+                "start_doy": start_doy,
+                "end_doy": end_doy,
+            }
+        )
     return cards
 
 
@@ -769,7 +819,7 @@ def _timeline_x_in_card(card: dict, doy: int) -> float:
     span = card["end_doy"] - card["start_doy"]
     t = (doy - card["start_doy"]) / span if span else 0.0
     t = min(max(t, 0.0), 1.0)
-    return card["x0"] + t * (card["x1"] - card["x0"])
+    return cast(float, card["x0"] + t * (card["x1"] - card["x0"]))
 
 
 def _timeline_card_for_doy(cards: list[dict], doy: int) -> int:
@@ -831,7 +881,7 @@ def generate_year_timeline_svg(
     lines = [
         f'<svg xmlns="http://www.w3.org/2000/svg" '
         f'viewBox="0 0 {width} {height}" '
-        f'style="font-family: \'Segoe UI\', Tahoma, sans-serif;">',
+        f"style=\"font-family: 'Segoe UI', Tahoma, sans-serif;\">",
     ]
 
     ribbon_green = COLORS["timeline_ribbon"]
@@ -927,7 +977,7 @@ def generate_year_timeline_svg(
                 f'<text x="{mx:.1f}" y="{line_y - 42:.1f}" text-anchor="middle" '
                 f'font-size="7.5" font-weight="600" letter-spacing="0.5" '
                 f'fill="{COLORS["text_muted"]}">'
-                f'{calendar.month_abbr[month].upper()}</text>'
+                f"{calendar.month_abbr[month].upper()}</text>"
             )
 
         # Recurring markers: QGIS Open Day (last Friday, monthly)
@@ -942,7 +992,7 @@ def generate_year_timeline_svg(
                 lines.append(
                     f'<text x="{ox:.1f}" y="{line_y + 30:.1f}" text-anchor="middle" '
                     f'font-size="6.5" font-style="italic" fill="{COLORS["text_muted"]}">'
-                    f'Open Day (last Fri, monthly)</text>'
+                    f"Open Day (last Fri, monthly)</text>"
                 )
 
         # Recurring markers: bugfix/point releases
@@ -958,7 +1008,7 @@ def generate_year_timeline_svg(
                 lines.append(
                     f'<text x="{bx:.1f}" y="{line_y - 30:.1f}" text-anchor="middle" '
                     f'font-size="6.5" font-style="italic" fill="{COLORS["text_muted"]}">'
-                    f'Bugfix releases (~monthly)</text>'
+                    f"Bugfix releases (~monthly)</text>"
                 )
 
         # Named milestone events for this card's month range
@@ -1033,8 +1083,7 @@ def generate_year_timeline_svg(
 
     # Legend
     legend_items = [
-        (color, _TIMELINE_CATEGORY_LABELS[cat])
-        for cat, color in _TIMELINE_CATEGORY_COLORS.items()
+        (color, _TIMELINE_CATEGORY_LABELS[cat]) for cat, color in _TIMELINE_CATEGORY_COLORS.items()
     ] + [
         (COLORS["primary_light"], "Open Day (monthly)"),
         (COLORS["accent"], "Bugfix release (recurring)"),
@@ -1043,9 +1092,7 @@ def generate_year_timeline_svg(
     legend_y = height - 34
     legend_x = 40.0
     for color, text in legend_items:
-        lines.append(
-            f'<circle cx="{legend_x:.1f}" cy="{legend_y:.1f}" r="5" fill="{color}"/>'
-        )
+        lines.append(f'<circle cx="{legend_x:.1f}" cy="{legend_y:.1f}" r="5" fill="{color}"/>')
         lines.append(
             f'<text x="{legend_x + 11:.1f}" y="{legend_y + 3:.1f}" '
             f'font-size="8" fill="{COLORS["text_light"]}">{_escape(text)}</text>'
@@ -1054,15 +1101,15 @@ def generate_year_timeline_svg(
     lines.append(
         f'<text x="40" y="{legend_y + 20:.1f}" '
         f'font-size="7.5" fill="{COLORS["text_muted"]}">'
-        f'● filled = already happened this year    ○ hollow = still ahead</text>'
+        f"● filled = already happened this year    ○ hollow = still ahead</text>"
     )
 
     # Caption
     lines.append(
         f'<text x="{width / 2}" y="{height - 4}" text-anchor="middle" '
         f'font-size="7" font-style="italic" fill="{COLORS["text_muted"]}">'
-        f'Illustrative annual cycle based on recent years’ patterns — '
-        f'exact dates are announced each year at qgis.org</text>'
+        f"Illustrative annual cycle based on recent years’ patterns — "
+        f"exact dates are announced each year at qgis.org</text>"
     )
 
     lines.append("</svg>")

@@ -4,6 +4,8 @@
 
 """Collectors for QGIS usage analytics and plugin statistics from Metabase dashboards."""
 
+from typing import cast
+
 from qgis_news_gatherer.collectors.base import BaseCollector, CollectorResult, NewsItem
 
 
@@ -28,7 +30,7 @@ class _MetabaseCollector(BaseCollector):
             response.raise_for_status()
             data = response.json()
             if isinstance(data, dict) and "data" in data:
-                return data["data"]
+                return cast(dict, data["data"])
         except Exception as e:
             self.log_verbose(f"Could not fetch card {card_id}: {e}")
         return None
@@ -124,9 +126,7 @@ class AnalyticsCollector(_MetabaseCollector):
                 )
 
             # Monthly history summary
-            history_lines = [
-                f"{r[0][:7]}: {r[1]:,}" for r in recent[-6:]
-            ]
+            history_lines = [f"{r[0][:7]}: {r[1]:,}" for r in recent[-6:]]
             items.append(
                 NewsItem(
                     title="Monthly opens history (last 6 months)",
@@ -171,9 +171,7 @@ class AnalyticsCollector(_MetabaseCollector):
                     url=self.dashboard_url,
                     description=(
                         "Top 10 platforms (30 days): "
-                        + ", ".join(
-                            f"{r[0]}: {r[1]:,}" for r in data["rows"][:10]
-                        )
+                        + ", ".join(f"{r[0]}: {r[1]:,}" for r in data["rows"][:10])
                     ),
                     category="platforms",
                     metadata={
@@ -281,8 +279,7 @@ class PluginStatsCollector(_MetabaseCollector):
                     title="Top 5 plugins this month",
                     url=self.dashboard_url,
                     description=", ".join(
-                        f"{i+1}. {r[0]} ({r[1]:,})"
-                        for i, r in enumerate(top_5)
+                        f"{i + 1}. {r[0]} ({r[1]:,})" for i, r in enumerate(top_5)
                     ),
                     category="top_monthly",
                     metadata={
@@ -301,8 +298,7 @@ class PluginStatsCollector(_MetabaseCollector):
                     title="Top 5 plugins all time",
                     url=self.dashboard_url,
                     description=", ".join(
-                        f"{i+1}. {r[0]} ({r[1]:,})"
-                        for i, r in enumerate(top_5)
+                        f"{i + 1}. {r[0]} ({r[1]:,})" for i, r in enumerate(top_5)
                     ),
                     category="top_alltime",
                     metadata={
@@ -320,9 +316,7 @@ class PluginStatsCollector(_MetabaseCollector):
                 NewsItem(
                     title="Most voted plugins",
                     url=self.dashboard_url,
-                    description=", ".join(
-                        f"{r[0]} ({r[1]} votes)" for r in top_5
-                    ),
+                    description=", ".join(f"{r[0]} ({r[1]} votes)" for r in top_5),
                     category="most_voted",
                     metadata={
                         "metric": "most_voted",
@@ -339,9 +333,7 @@ class PluginStatsCollector(_MetabaseCollector):
                 NewsItem(
                     title="Top 5 plugin download countries",
                     url=self.dashboard_url,
-                    description=", ".join(
-                        f"{r[0]} ({r[1]:,})" for r in top_5
-                    ),
+                    description=", ".join(f"{r[0]} ({r[1]:,})" for r in top_5),
                     category="countries",
                     metadata={
                         "metric": "top_countries",
@@ -355,17 +347,14 @@ class PluginStatsCollector(_MetabaseCollector):
         if data and data.get("rows"):
             # Filter out None/empty names
             contributors = [
-                r for r in data["rows"][:5]
-                if r[0] and str(r[0]).strip() not in ("None", "")
+                r for r in data["rows"][:5] if r[0] and str(r[0]).strip() not in ("None", "")
             ]
             if contributors:
                 items.append(
                     NewsItem(
                         title="Top contributors (12 months)",
                         url=self.dashboard_url,
-                        description=", ".join(
-                            str(r[0]).strip() for r in contributors
-                        ),
+                        description=", ".join(str(r[0]).strip() for r in contributors),
                         category="contributors",
                         metadata={
                             "metric": "top_contributors",

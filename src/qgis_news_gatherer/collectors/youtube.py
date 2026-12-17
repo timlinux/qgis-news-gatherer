@@ -25,7 +25,7 @@ from collections.abc import Iterator
 from datetime import date as date_type
 from datetime import timedelta
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from qgis_news_gatherer.collectors.base import (
     BaseCollector,
@@ -132,7 +132,7 @@ def extract_initial_data(html: str) -> dict[str, Any] | None:
             depth -= 1
             if depth == 0:
                 try:
-                    return json.loads(html[start : index + 1])
+                    return cast(dict[str, Any], json.loads(html[start : index + 1]))
                 except json.JSONDecodeError:
                     return None
     return None
@@ -162,17 +162,15 @@ def node_text(value: Any) -> str:
     if not isinstance(value, dict):
         return ""
     if isinstance(value.get("simpleText"), str):
-        return value["simpleText"]
+        return cast(str, value["simpleText"])
     # viewModel style: {"content": "..."}
     if isinstance(value.get("content"), str):
-        return value["content"]
+        return cast(str, value["content"])
     runs = value.get("runs")
     if isinstance(runs, list):
-        return "".join(
-            str(run.get("text", "")) for run in runs if isinstance(run, dict)
-        )
+        return "".join(str(run.get("text", "")) for run in runs if isinstance(run, dict))
     if isinstance(value.get("accessibilityText"), str):
-        return value["accessibilityText"]
+        return cast(str, value["accessibilityText"])
     return ""
 
 
@@ -251,11 +249,7 @@ def load_history() -> dict[str, dict[str, int]]:
         return {}
     if not isinstance(data, dict):
         return {}
-    return {
-        month: counts
-        for month, counts in data.items()
-        if isinstance(counts, dict)
-    }
+    return {month: counts for month, counts in data.items() if isinstance(counts, dict)}
 
 
 def record_history(month_key: str, counts: dict[str, int]) -> dict[str, dict[str, int]]:
@@ -288,7 +282,9 @@ class _YouTubeSearchCollector(BaseCollector):
     kind = "Video"
 
     #: Number of content items kept in the report.
-    max_items = 8
+    @property
+    def max_items(self) -> int:
+        return 8
 
     @property
     def search_queries(self) -> list[str]:
@@ -333,9 +329,7 @@ class _YouTubeSearchCollector(BaseCollector):
 
         length_text = node_text(renderer.get("lengthText"))
         duration = parse_duration(length_text)
-        channel = node_text(renderer.get("ownerText")) or node_text(
-            renderer.get("longBylineText")
-        )
+        channel = node_text(renderer.get("ownerText")) or node_text(renderer.get("longBylineText"))
         published_text = node_text(renderer.get("publishedTimeText"))
         views = parse_view_count(
             node_text(renderer.get("viewCountText"))
@@ -366,16 +360,13 @@ class _YouTubeSearchCollector(BaseCollector):
             "kind": "Short" if looks_short else "Video",
         }
 
-    def _parse_short(
-        self, key: str, renderer: dict[str, Any]
-    ) -> dict[str, Any] | None:
+    def _parse_short(self, key: str, renderer: dict[str, Any]) -> dict[str, Any] | None:
         """Build a raw record from a Shorts renderer node."""
         if key == "reelItemRenderer":
             video_id = renderer.get("videoId")
             title = node_text(renderer.get("headline"))
             views = parse_view_count(
-                node_text(renderer.get("viewCountText"))
-                or node_text(renderer.get("accessibility"))
+                node_text(renderer.get("viewCountText")) or node_text(renderer.get("accessibility"))
             )
         else:  # shortsLockupViewModel
             video_id = (
@@ -407,9 +398,7 @@ class _YouTubeSearchCollector(BaseCollector):
             "kind": "Short",
         }
 
-    async def _gather_records(
-        self, warnings: list[str]
-    ) -> tuple[list[dict[str, Any]], int]:
+    async def _gather_records(self, warnings: list[str]) -> tuple[list[dict[str, Any]], int]:
         """Run every search query and return deduplicated raw records."""
         records: dict[str, dict[str, Any]] = {}
         parsed_pages = 0
@@ -530,8 +519,7 @@ class _YouTubeSearchCollector(BaseCollector):
         return NewsItem(
             title=f"Top {len(items)} QGIS {noun} by views this month",
             description=(
-                f"Top {len(items)} {noun} · {tutorials} {tutorial_noun} · "
-                f"{total_views:,} views"
+                f"Top {len(items)} {noun} · {tutorials} {tutorial_noun} · {total_views:,} views"
             ),
             category="summary",
             metadata={
@@ -562,11 +550,7 @@ class _YouTubeSearchCollector(BaseCollector):
                 warnings=warnings,
             )
 
-        items = [
-            self._to_news_item(record)
-            for record in records
-            if record["kind"] == self.kind
-        ]
+        items = [self._to_news_item(record) for record in records if record["kind"] == self.kind]
         items = [item for item in items if self._in_target_window(item)]
 
         # Most watched first, and flag the standouts for the report.

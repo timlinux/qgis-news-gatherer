@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import contextlib
 from datetime import datetime, timedelta
 
 from qgis_news_gatherer.collectors.base import BaseCollector, CollectorResult, NewsItem
@@ -57,12 +58,8 @@ class DiscourseCollector(BaseCollector):
                 created = topic.get("created_at", "") or ""
                 topic_date = None
                 if created:
-                    try:
-                        topic_date = datetime.fromisoformat(
-                            created.replace("Z", "+00:00")
-                        ).date()
-                    except ValueError:
-                        pass
+                    with contextlib.suppress(ValueError):
+                        topic_date = datetime.fromisoformat(created.replace("Z", "+00:00")).date()
 
                 # Filter to topics whose start really is in the target month;
                 # the search API rounds dates in some edge cases.
@@ -71,7 +68,8 @@ class DiscourseCollector(BaseCollector):
 
                 slug = topic.get("slug") or ""
                 topic_url = (
-                    f"{self.TOPIC_BASE_URL}/{slug}/{tid}" if slug
+                    f"{self.TOPIC_BASE_URL}/{slug}/{tid}"
+                    if slug
                     else f"{self.TOPIC_BASE_URL}/{tid}"
                 )
 
@@ -79,9 +77,7 @@ class DiscourseCollector(BaseCollector):
                 reply_count = max(0, posts_count - 1)
                 stats_parts = []
                 if reply_count:
-                    stats_parts.append(
-                        f"{reply_count} repl{'y' if reply_count == 1 else 'ies'}"
-                    )
+                    stats_parts.append(f"{reply_count} repl{'y' if reply_count == 1 else 'ies'}")
                 like_count = topic.get("like_count") or 0
                 if like_count:
                     stats_parts.append(f"{like_count} likes")
@@ -102,9 +98,7 @@ class DiscourseCollector(BaseCollector):
                     )
                 )
 
-            more = (
-                data.get("grouped_search_result", {}) or {}
-            ).get("more_full_page_results")
+            more = (data.get("grouped_search_result", {}) or {}).get("more_full_page_results")
             if not more:
                 break
 
