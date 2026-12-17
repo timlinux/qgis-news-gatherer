@@ -81,11 +81,3 @@ def _video_renderer(video_id, title, length="12:34", published="3 days ago"):
 nix run .#lint
 nix run .#test
 ```
-
-!!! note "Known failures"
-
-    Four tests in `tests/test_report.py` currently fail. They exercise an
-    `add_custom_chapter` API and Introduction/Wrap-up chapters that were
-    removed from `ShowNotesGenerator`. They are stale tests for a removed
-    feature, not a regression &mdash; decide whether to restore the feature or
-    delete the tests before treating a green run as the bar.
