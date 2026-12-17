@@ -6,9 +6,10 @@
 
 from datetime import date, datetime
 
-import pytest
+import httpx
 
 from qgis_news_gatherer.collectors.base import BaseCollector, CollectorResult, NewsItem
+from qgis_news_gatherer.collectors.user_groups import UserGroupsCollector
 from qgis_news_gatherer.config import ReportConfig
 
 
@@ -147,3 +148,31 @@ class TestBaseCollector:
 
         assert collector.is_in_month(datetime(2026, 3, 15, 12, 30)) is True
         assert collector.is_in_month(datetime(2026, 2, 15, 12, 30)) is False
+
+
+async def test_user_group_website_feed() -> None:
+    """Collect dated activity from a reachable user group feed."""
+    feed = """<?xml version="1.0"?>
+    <rss version="2.0"><channel><title>QGIS</title><link>https://qgis.ch</link>
+    <description>News</description><item><title>Group meeting</title>
+    <link>https://qgis.ch/meeting</link><pubDate>Sun, 15 Mar 2026 12:00:00 GMT</pubDate>
+    </item></channel></rss>"""
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        if request.url.host == "qgis.ch":
+            return httpx.Response(200, text=feed)
+        return httpx.Response(404)
+
+    collector = UserGroupsCollector(ReportConfig(target_month=date(2026, 3, 1)))
+    collector._client = httpx.AsyncClient(transport=httpx.MockTransport(handle))
+    items: list[NewsItem] = []
+    try:
+        await collector._check_group_websites(
+            [{"name": "Swiss group", "url": "https://qgis.ch"}], items, []
+        )
+    finally:
+        await collector.close()
+
+    assert len(items) == 1
+    assert items[0].title == "Group meeting"
+    assert items[0].author == "Swiss group"

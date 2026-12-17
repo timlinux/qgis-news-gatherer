@@ -6,8 +6,6 @@
 
 from datetime import date
 
-import pytest
-
 from qgis_news_gatherer.config import ReportConfig, Settings
 
 

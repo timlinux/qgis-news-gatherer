@@ -65,7 +65,7 @@ class TranslationsCollector(BaseCollector):
                 attrs = project_data.get("data", {}).get("attributes", {})
                 items.append(
                     NewsItem(
-                        title=f"QGIS Documentation Translation Project",
+                        title="QGIS Documentation Translation Project",
                         url="https://www.transifex.com/qgis/qgis-documentation/",
                         description=attrs.get("description"),
                         category="Translation Project",

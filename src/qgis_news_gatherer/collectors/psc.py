@@ -14,12 +14,20 @@ from pypdf import PdfReader
 
 from qgis_news_gatherer.collectors.base import BaseCollector, CollectorResult, NewsItem
 
-
 ARCHIVE_URL = "https://github.com/qgis/QGIS/wiki/PSC-Meetings-archive"
 
 MONTH_NAMES = {
-    "january": 1, "february": 2, "march": 3, "april": 4, "may": 5, "june": 6,
-    "july": 7, "august": 8, "september": 9, "october": 10, "november": 11,
+    "january": 1,
+    "february": 2,
+    "march": 3,
+    "april": 4,
+    "may": 5,
+    "june": 6,
+    "july": 7,
+    "august": 8,
+    "september": 9,
+    "october": 10,
+    "november": 11,
     "december": 12,
 }
 
@@ -95,9 +103,7 @@ class PSCMinutesCollector(BaseCollector):
 
         pdf_links: list[tuple[date | None, str]] = []
         seen: set[str] = set()
-        for match in re.finditer(
-            r'href="(https://github\.com/[^"]+\.pdf)"', response.text
-        ):
+        for match in re.finditer(r'href="(https://github\.com/[^"]+\.pdf)"', response.text):
             url = match.group(1)
             if url in seen:
                 continue
@@ -133,9 +139,7 @@ class PSCMinutesCollector(BaseCollector):
             chosen = dated[0]
 
         meeting_date, pdf_url = chosen
-        self.log_verbose(
-            f"Latest meeting: {meeting_date.isoformat()} -> {pdf_url}"
-        )
+        self.log_verbose(f"Latest meeting: {meeting_date.isoformat()} -> {pdf_url}")
 
         pdf_response = await self.client.get(pdf_url)
         pdf_response.raise_for_status()
@@ -175,13 +179,10 @@ class PSCMinutesCollector(BaseCollector):
 
         if not items:
             warnings.append(
-                "Could not extract any topics from the meeting PDF "
-                "(the format may have changed)"
+                "Could not extract any topics from the meeting PDF (the format may have changed)"
             )
 
-        self.log_verbose(
-            f"Extracted {len(items)} topics from meeting on {meeting_date}"
-        )
+        self.log_verbose(f"Extracted {len(items)} topics from meeting on {meeting_date}")
         return CollectorResult(
             section_name=self.section_name,
             section_title=self.section_title,

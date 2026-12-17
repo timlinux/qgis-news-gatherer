@@ -8,9 +8,8 @@ import json
 from datetime import date
 from io import StringIO
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
-import markdown
 from jinja2 import Template
 from rich.console import Console
 from rich.markdown import Markdown
@@ -1117,7 +1116,7 @@ class ShowNotesGenerator:
         """Generate YouTube video description with chapters and links."""
         month_str = self.target_month.strftime("%B %Y")
         chapters = self._calculate_chapters()
-        links = self._collect_all_links()
+        self._collect_all_links()
 
         # Format chapters
         chapter_lines = []
@@ -1137,10 +1136,13 @@ class ShowNotesGenerator:
         links_text = "\n".join(link_lines)
 
         template = Template(YOUTUBE_DESCRIPTION_TEMPLATE)
-        return template.render(
-            month_str=month_str,
-            chapters=chapters_text,
-            links=links_text,
+        return cast(
+            str,
+            template.render(
+                month_str=month_str,
+                chapters=chapters_text,
+                links=links_text,
+            ),
         )
 
     def generate_markdown_shownotes(self) -> str:
@@ -1252,10 +1254,12 @@ class ShowNotesGenerator:
     @classmethod
     def _load_logo(cls) -> str | None:
         """Load the QGIS logo as a base64-encoded string."""
-        return cls._load_asset([
-            "qgis-icon-650x650-bordered.png",
-            "qgis-logo.png",
-        ])
+        return cls._load_asset(
+            [
+                "qgis-icon-650x650-bordered.png",
+                "qgis-logo.png",
+            ]
+        )
 
     @classmethod
     def _load_hero_bg(cls) -> str | None:
@@ -1303,9 +1307,7 @@ class ShowNotesGenerator:
                     highlights.append(
                         {
                             "title": clean,
-                            "summary": self._strip_html(
-                                item.description[:100] + "..."
-                            )
+                            "summary": self._strip_html(item.description[:100] + "...")
                             if item.description
                             else "Read more on the QGIS blog",
                         }
@@ -1316,9 +1318,7 @@ class ShowNotesGenerator:
         qep_count = 0
         for result in self.results:
             if result.section_name == "qeps" and result.has_items:
-                qep_count = sum(
-                    1 for i in result.items if "Open" in i.title
-                )
+                qep_count = sum(1 for i in result.items if "Open" in i.title)
                 if qep_count > 0:
                     highlights.append(
                         {
@@ -1441,9 +1441,7 @@ class ShowNotesGenerator:
                 highlights.append(
                     {
                         "title": f"{meta.get('count', 0)} QGIS {noun} on YouTube",
-                        "summary": (
-                            f"Published this month, {tutorials} of them {tutorial_noun}"
-                        ),
+                        "summary": (f"Published this month, {tutorials} of them {tutorial_noun}"),
                     }
                 )
 
@@ -1529,16 +1527,13 @@ class ShowNotesGenerator:
             filtered_items = result.items
             if result.section_name == "conferences":
                 filtered_items = [
-                    item for item in result.items
-                    if not item.date or item.date.year >= target_year
+                    item for item in result.items if not item.date or item.date.year >= target_year
                 ]
                 # Also filter by title - remove references to past years
                 filtered_items = [
-                    item for item in filtered_items
-                    if not any(
-                        str(y) in (item.title or "")
-                        for y in range(2020, target_year)
-                    )
+                    item
+                    for item in filtered_items
+                    if not any(str(y) in (item.title or "") for y in range(2020, target_year))
                 ]
 
             if not filtered_items:
@@ -1550,22 +1545,19 @@ class ShowNotesGenerator:
             # keep the chart slide focused on the summary card only.
             if result.section_name == "sustaining_members":
                 filtered_items = [
-                    item for item in filtered_items
-                    if item.category != "flagship_member"
+                    item for item in filtered_items if item.category != "flagship_member"
                 ]
             # Same pattern for user_groups: new-this-year groups go on a
             # dedicated slide so the chart slide stays clean.
             if result.section_name == "user_groups":
-                filtered_items = [
-                    item for item in filtered_items
-                    if item.category != "new_group"
-                ]
+                filtered_items = [item for item in filtered_items if item.category != "new_group"]
             # The YouTube summary item is metadata-only bookkeeping (it
             # drives the cross-month history file), not a card of its own.
             is_video = result.section_name in video_sections
             if is_video:
                 filtered_items = [
-                    item for item in filtered_items
+                    item
+                    for item in filtered_items
                     if item.metadata.get("metric") != "youtube_summary"
                 ]
                 if not filtered_items:
@@ -1586,9 +1578,7 @@ class ShowNotesGenerator:
                     meta = item.metadata
                     duration = meta.get("duration_seconds")
                     item_dict["kind"] = meta.get("kind", "Video")
-                    item_dict["views"] = (
-                        f"{meta.get('views', 0):,}" if meta.get("views") else ""
-                    )
+                    item_dict["views"] = f"{meta.get('views', 0):,}" if meta.get("views") else ""
                     item_dict["published"] = meta.get("published_text", "")
                     item_dict["is_tutorial"] = bool(meta.get("is_tutorial"))
                     item_dict["highlight"] = bool(meta.get("highlight"))
@@ -1607,9 +1597,7 @@ class ShowNotesGenerator:
             # Generate per-section charts for analytics/plugin_stats/members
             section_chart_svgs = []
             if result.section_name in chart_sections:
-                section_chart_svgs = [
-                    c["svg"] for c in generate_analytics_charts([result])
-                ]
+                section_chart_svgs = [c["svg"] for c in generate_analytics_charts([result])]
 
             sections.append(
                 {
@@ -1634,30 +1622,35 @@ class ShowNotesGenerator:
                 for item in result.items:
                     if item.category != "flagship_member":
                         continue
-                    flagship_items.append({
-                        "title": self._strip_html(item.title),
-                        "url": item.url,
-                        "date": item.date.isoformat() if item.date else None,
-                        "author": item.author,
-                        "description": (
-                            self._strip_html(item.description[:300])
-                            if item.description else None
-                        ),
-                        "logo_url": item.metadata.get("logo_url", ""),
-                        "level": item.metadata.get("level", ""),
-                    })
+                    flagship_items.append(
+                        {
+                            "title": self._strip_html(item.title),
+                            "url": item.url,
+                            "date": item.date.isoformat() if item.date else None,
+                            "author": item.author,
+                            "description": (
+                                self._strip_html(item.description[:300])
+                                if item.description
+                                else None
+                            ),
+                            "logo_url": item.metadata.get("logo_url", ""),
+                            "level": item.metadata.get("level", ""),
+                        }
+                    )
                 if flagship_items:
-                    sections.append({
-                        "title": "Flagship Members",
-                        "error": None,
-                        "warnings": [],
-                        "news_items": flagship_items,
-                        "is_qep": False,
-                        "is_compact": False,
-                        "is_member": True,
-                        "has_charts": False,
-                        "chart_svgs": [],
-                    })
+                    sections.append(
+                        {
+                            "title": "Flagship Members",
+                            "error": None,
+                            "warnings": [],
+                            "news_items": flagship_items,
+                            "is_qep": False,
+                            "is_compact": False,
+                            "is_member": True,
+                            "has_charts": False,
+                            "chart_svgs": [],
+                        }
+                    )
 
             # New user groups this year get their own slide too.
             if result.section_name == "user_groups":
@@ -1665,37 +1658,41 @@ class ShowNotesGenerator:
                 for item in result.items:
                     if item.category != "new_group":
                         continue
-                    new_group_items.append({
-                        "title": self._strip_html(item.title),
-                        "url": item.url,
-                        "date": item.date.isoformat() if item.date else None,
-                        "author": item.author,
-                        "description": (
-                            self._strip_html(item.description[:300])
-                            if item.description else None
-                        ),
-                        "icon": item.metadata.get("icon", ""),
-                        "registered_year": item.metadata.get("registered_year", ""),
-                        "country": item.metadata.get("country", ""),
-                    })
+                    new_group_items.append(
+                        {
+                            "title": self._strip_html(item.title),
+                            "url": item.url,
+                            "date": item.date.isoformat() if item.date else None,
+                            "author": item.author,
+                            "description": (
+                                self._strip_html(item.description[:300])
+                                if item.description
+                                else None
+                            ),
+                            "icon": item.metadata.get("icon", ""),
+                            "registered_year": item.metadata.get("registered_year", ""),
+                            "country": item.metadata.get("country", ""),
+                        }
+                    )
                 if new_group_items:
                     year_label = new_group_items[0].get("registered_year") or ""
                     title = (
-                        f"User Groups Added in {year_label}"
-                        if year_label else "New User Groups"
+                        f"User Groups Added in {year_label}" if year_label else "New User Groups"
                     )
-                    sections.append({
-                        "title": title,
-                        "error": None,
-                        "warnings": [],
-                        "news_items": new_group_items,
-                        "is_qep": False,
-                        "is_compact": False,
-                        "is_member": False,
-                        "is_group_grid": True,
-                        "has_charts": False,
-                        "chart_svgs": [],
-                    })
+                    sections.append(
+                        {
+                            "title": title,
+                            "error": None,
+                            "warnings": [],
+                            "news_items": new_group_items,
+                            "is_qep": False,
+                            "is_compact": False,
+                            "is_member": False,
+                            "is_group_grid": True,
+                            "has_charts": False,
+                            "chart_svgs": [],
+                        }
+                    )
 
         # Build grouped links
         link_groups = []
@@ -1704,13 +1701,9 @@ class ShowNotesGenerator:
                 links = []
                 for item in result.items:
                     if item.url:
-                        links.append(
-                            {"title": self._strip_html(item.title[:60]), "url": item.url}
-                        )
+                        links.append({"title": self._strip_html(item.title[:60]), "url": item.url})
                 if links:
-                    link_groups.append(
-                        {"title": result.section_title, "links": links}
-                    )
+                    link_groups.append({"title": result.section_title, "links": links})
 
         highlights = self._build_highlights()
 
@@ -1720,7 +1713,7 @@ class ShowNotesGenerator:
         # Pair charts for 2-per-slide layout
         chart_pairs = []
         for i in range(0, len(charts), 2):
-            chart_pairs.append(charts[i:i + 2])
+            chart_pairs.append(charts[i : i + 2])
 
         # Load assets
         logo_data = self._load_logo()
@@ -1729,22 +1722,25 @@ class ShowNotesGenerator:
         year_timeline_svg = generate_year_timeline_svg(date.today())
 
         template = Template(PDF_HTML_TEMPLATE)
-        return template.render(
-            month_str=month_str,
-            chapters=chapters,
-            sections=sections,
-            link_groups=link_groups,
-            highlights=highlights,
-            charts=charts,
-            chart_pairs=chart_pairs,
-            total_items=total_items,
-            successful_sections=successful,
-            qep_count=qep_count,
-            generated_date=date.today().isoformat(),
-            version=__version__,
-            logo_data=logo_data,
-            hero_bg_data=hero_bg_data,
-            year_timeline_svg=year_timeline_svg,
+        return cast(
+            str,
+            template.render(
+                month_str=month_str,
+                chapters=chapters,
+                sections=sections,
+                link_groups=link_groups,
+                highlights=highlights,
+                charts=charts,
+                chart_pairs=chart_pairs,
+                total_items=total_items,
+                successful_sections=successful,
+                qep_count=qep_count,
+                generated_date=date.today().isoformat(),
+                version=__version__,
+                logo_data=logo_data,
+                hero_bg_data=hero_bg_data,
+                year_timeline_svg=year_timeline_svg,
+            ),
         )
 
     def generate_pdf(self, output_path: Path) -> None:
@@ -1802,10 +1798,7 @@ class ShowNotesGenerator:
         summary_table.add_column("Items", justify="right")
 
         for result in self.results:
-            if result.success:
-                status = "[green]✓[/green]"
-            else:
-                status = "[red]✗[/red]"
+            status = "[green]✓[/green]" if result.success else "[red]✗[/red]"
             summary_table.add_row(
                 result.section_title,
                 status,

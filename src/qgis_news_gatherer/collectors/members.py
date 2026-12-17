@@ -40,7 +40,7 @@ class SustainingMembersCollector(BaseCollector):
         all_members = self._parse_members_list(soup)
 
         # Add summary
-        counts = {}
+        counts: dict[str, int] = {}
         for m in all_members:
             level = m.get("level", "Unknown")
             counts[level] = counts.get(level, 0) + 1
@@ -50,9 +50,7 @@ class SustainingMembersCollector(BaseCollector):
             NewsItem(
                 title=f"{len(all_members)} sustaining members",
                 url=self.MEMBERS_URL,
-                description=(
-                    f"Current sustaining members: {', '.join(summary_parts)}"
-                ),
+                description=(f"Current sustaining members: {', '.join(summary_parts)}"),
                 category="summary",
                 metadata={
                     "total": len(all_members),
@@ -76,8 +74,7 @@ class SustainingMembersCollector(BaseCollector):
         new_count = sum(1 for m in all_members if m.get("is_new"))
         flagship_count = sum(1 for m in all_members if m.get("level") == "Flagship")
         self.log_verbose(
-            f"Found {len(items)} member items "
-            f"({new_count} new, {flagship_count} flagship)"
+            f"Found {len(items)} member items ({new_count} new, {flagship_count} flagship)"
         )
         return CollectorResult(
             section_name=self.section_name,
@@ -89,14 +86,14 @@ class SustainingMembersCollector(BaseCollector):
     def _build_member_item(self, member: dict, category: str) -> NewsItem:
         """Convert a parsed-and-enriched member dict into a NewsItem."""
         logo_url = member.get("logo", "")
+        description: str | None
         if logo_url and not logo_url.startswith("http"):
             logo_url = f"{self.BASE_URL}{logo_url}"
 
         if category == "new_member":
             title = f"New {member['level']} member: {member['name']}"
             description = (
-                f"{member.get('country', '')}. "
-                f"Joined {member.get('start_date', 'recently')}."
+                f"{member.get('country', '')}. Joined {member.get('start_date', 'recently')}."
             )
         else:
             title = member["name"]
@@ -147,9 +144,7 @@ class SustainingMembersCollector(BaseCollector):
                 href = parent_a.get("href", "")
                 if href:
                     member["detail_url"] = (
-                        f"{self.BASE_URL}{href}"
-                        if href.startswith("/")
-                        else href
+                        f"{self.BASE_URL}{href}" if href.startswith("/") else href
                     )
 
                 # Logo image
@@ -187,7 +182,7 @@ class SustainingMembersCollector(BaseCollector):
             soup = BeautifulSoup(response.text, "lxml")
 
             # Extract start date and website from the detail page
-            page_text = soup.get_text()
+            soup.get_text()
 
             # Find "Start Date:" field
             for p in soup.find_all("p"):
@@ -197,9 +192,7 @@ class SustainingMembersCollector(BaseCollector):
                     member["start_date"] = date_str
                     try:
                         # Parse "Jan. 1, 2026" format
-                        parsed = datetime.strptime(
-                            date_str.replace(".", ""), "%b %d, %Y"
-                        ).date()
+                        parsed = datetime.strptime(date_str.replace(".", ""), "%b %d, %Y").date()
                         member["start_date_parsed"] = parsed
                         if self.is_in_month(parsed):
                             member["is_new"] = True

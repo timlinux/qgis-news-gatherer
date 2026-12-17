@@ -48,7 +48,9 @@ class ReleasesCollector(BaseCollector):
                         NewsItem(
                             title=f"{name}{version_type}",
                             url=release.get("html_url"),
-                            description=release.get("body", "")[:500] if release.get("body") else None,
+                            description=release.get("body", "")[:500]
+                            if release.get("body")
+                            else None,
                             date=release_date,
                             author=release.get("author", {}).get("login"),
                             tags=["release", "ltr" if is_ltr else "regular"],
@@ -81,10 +83,7 @@ class NotableFixesCollector(BaseCollector):
         month_start = self.config.month_start().isoformat()
         month_end = self.config.month_end().isoformat()
 
-        query = (
-            f"repo:{settings.qgis_repo} is:pr is:merged "
-            f"merged:{month_start}..{month_end}"
-        )
+        query = f"repo:{settings.qgis_repo} is:pr is:merged merged:{month_start}..{month_end}"
 
         url = f"{settings.github_api_url}/search/issues"
         items: list[NewsItem] = []
@@ -112,9 +111,7 @@ class NotableFixesCollector(BaseCollector):
             for pr in page_items:
                 merged_at = pr.get("pull_request", {}).get("merged_at")
                 if merged_at:
-                    merged_date = datetime.fromisoformat(
-                        merged_at.replace("Z", "+00:00")
-                    ).date()
+                    merged_date = datetime.fromisoformat(merged_at.replace("Z", "+00:00")).date()
                 else:
                     merged_date = None
 
@@ -161,11 +158,26 @@ class MergedPRsCollector(BaseCollector):
 
     # Labels that indicate significant/notable PRs worth highlighting
     NOTABLE_LABELS = {
-        "feature", "enhancement", "new feature", "improvement",
-        "performance", "documentation", "API", "processing",
-        "3d", "labeling", "rendering", "expressions", "layout",
-        "server", "authentication", "data provider", "digitizing",
-        "gps", "sketching", "sketchers",
+        "feature",
+        "enhancement",
+        "new feature",
+        "improvement",
+        "performance",
+        "documentation",
+        "API",
+        "processing",
+        "3d",
+        "labeling",
+        "rendering",
+        "expressions",
+        "layout",
+        "server",
+        "authentication",
+        "data provider",
+        "digitizing",
+        "gps",
+        "sketching",
+        "sketchers",
     }
 
     async def collect(self) -> CollectorResult:
@@ -183,7 +195,7 @@ class MergedPRsCollector(BaseCollector):
             query = (
                 f"repo:{settings.qgis_repo} is:pr is:merged "
                 f"merged:{month_start}..{month_end} "
-                f"label:\"{label}\""
+                f'label:"{label}"'
             )
 
             url = f"{settings.github_api_url}/search/issues"
@@ -198,15 +210,10 @@ class MergedPRsCollector(BaseCollector):
             for pr in data.get("items", []):
                 pr_number = pr.get("number")
                 # Skip if already added
-                if any(
-                    i.metadata.get("pr_number") == pr_number for i in items
-                ):
+                if any(i.metadata.get("pr_number") == pr_number for i in items):
                     continue
 
-                labels = {
-                    label.get("name", "").lower()
-                    for label in pr.get("labels", [])
-                }
+                labels = {label.get("name", "").lower() for label in pr.get("labels", [])}
                 # Skip bug fixes (covered by NotableFixesCollector)
                 if labels & self.BUG_LABELS:
                     continue
@@ -214,29 +221,21 @@ class MergedPRsCollector(BaseCollector):
                 merged_at = pr.get("pull_request", {}).get("merged_at")
                 merged_date = None
                 if merged_at:
-                    merged_date = datetime.fromisoformat(
-                        merged_at.replace("Z", "+00:00")
-                    ).date()
+                    merged_date = datetime.fromisoformat(merged_at.replace("Z", "+00:00")).date()
 
-                display_labels = sorted(
-                    labels - {"feature", "enhancement", "new feature"}
-                )
+                display_labels = sorted(labels - {"feature", "enhancement", "new feature"})
 
                 items.append(
                     NewsItem(
                         title=pr.get("title", "Untitled"),
                         url=pr.get("html_url"),
-                        description=pr.get("body", "")[:300]
-                        if pr.get("body")
-                        else None,
+                        description=pr.get("body", "")[:300] if pr.get("body") else None,
                         date=merged_date,
                         author=pr.get("user", {}).get("login"),
                         tags=display_labels,
                         metadata={
                             "pr_number": pr_number,
-                            "reactions": pr.get("reactions", {}).get(
-                                "total_count", 0
-                            ),
+                            "reactions": pr.get("reactions", {}).get("total_count", 0),
                             "comments": pr.get("comments", 0),
                         },
                     )
@@ -257,9 +256,7 @@ class MergedPRsCollector(BaseCollector):
             "per_page": 20,
         }
 
-        response = await self.client.get(
-            url, params=params, headers=settings.get_github_headers()
-        )
+        response = await self.client.get(url, params=params, headers=settings.get_github_headers())
         response.raise_for_status()
 
         data = response.json()
@@ -268,50 +265,37 @@ class MergedPRsCollector(BaseCollector):
             if any(i.metadata.get("pr_number") == pr_number for i in items):
                 continue
 
-            labels = {
-                label.get("name", "").lower()
-                for label in pr.get("labels", [])
-            }
+            labels = {label.get("name", "").lower() for label in pr.get("labels", [])}
             if labels & self.BUG_LABELS:
                 continue
 
             merged_at = pr.get("pull_request", {}).get("merged_at")
             merged_date = None
             if merged_at:
-                merged_date = datetime.fromisoformat(
-                    merged_at.replace("Z", "+00:00")
-                ).date()
+                merged_date = datetime.fromisoformat(merged_at.replace("Z", "+00:00")).date()
 
             items.append(
                 NewsItem(
                     title=pr.get("title", "Untitled"),
                     url=pr.get("html_url"),
-                    description=pr.get("body", "")[:300]
-                    if pr.get("body")
-                    else None,
+                    description=pr.get("body", "")[:300] if pr.get("body") else None,
                     date=merged_date,
                     author=pr.get("user", {}).get("login"),
                     tags=sorted(labels),
                     metadata={
                         "pr_number": pr_number,
-                        "reactions": pr.get("reactions", {}).get(
-                            "total_count", 0
-                        ),
+                        "reactions": pr.get("reactions", {}).get("total_count", 0),
                         "comments": pr.get("comments", 0),
                     },
                 )
             )
 
         if data.get("incomplete_results"):
-            warnings.append(
-                "Search results may be incomplete due to GitHub API limits"
-            )
+            warnings.append("Search results may be incomplete due to GitHub API limits")
 
         # Sort by reactions + comments (most notable first)
         items.sort(
-            key=lambda x: (
-                x.metadata.get("reactions", 0) + x.metadata.get("comments", 0)
-            ),
+            key=lambda x: x.metadata.get("reactions", 0) + x.metadata.get("comments", 0),
             reverse=True,
         )
 
@@ -344,9 +328,7 @@ class QEPsCollector(BaseCollector):
         url = f"{settings.github_api_url}/repos/{settings.qgis_qeps_repo}/commits"
         params = {"since": f"{month_start}T00:00:00Z", "until": f"{month_end}T23:59:59Z"}
 
-        response = await self.client.get(
-            url, params=params, headers=settings.get_github_headers()
-        )
+        response = await self.client.get(url, params=params, headers=settings.get_github_headers())
         response.raise_for_status()
 
         commits = response.json()
@@ -355,9 +337,7 @@ class QEPsCollector(BaseCollector):
         for commit in commits:
             commit_date_str = commit.get("commit", {}).get("committer", {}).get("date")
             if commit_date_str:
-                commit_date = datetime.fromisoformat(
-                    commit_date_str.replace("Z", "+00:00")
-                ).date()
+                commit_date = datetime.fromisoformat(commit_date_str.replace("Z", "+00:00")).date()
             else:
                 commit_date = None
 
@@ -443,16 +423,13 @@ class WebsiteUpdatesCollector(BaseCollector):
 
         # Get merged PRs
         query = (
-            f"repo:{settings.qgis_website_repo} is:pr is:merged "
-            f"merged:{month_start}..{month_end}"
+            f"repo:{settings.qgis_website_repo} is:pr is:merged merged:{month_start}..{month_end}"
         )
 
         url = f"{settings.github_api_url}/search/issues"
         params = {"q": query, "sort": "updated", "order": "desc", "per_page": 30}
 
-        response = await self.client.get(
-            url, params=params, headers=settings.get_github_headers()
-        )
+        response = await self.client.get(url, params=params, headers=settings.get_github_headers())
         response.raise_for_status()
 
         data = response.json()
@@ -565,8 +542,12 @@ class DiscussionsCollector(BaseCollector):
                             title=disc.get("title", "Untitled"),
                             url=disc.get("url"),
                             date=disc_date,
-                            author=disc.get("author", {}).get("login") if disc.get("author") else None,
-                            category=disc.get("category", {}).get("name") if disc.get("category") else None,
+                            author=disc.get("author", {}).get("login")
+                            if disc.get("author")
+                            else None,
+                            category=disc.get("category", {}).get("name")
+                            if disc.get("category")
+                            else None,
                             metadata={
                                 "comments": disc.get("comments", {}).get("totalCount", 0),
                                 "upvotes": disc.get("upvoteCount", 0),
