@@ -60,7 +60,9 @@ from the current sources. Opens measure application starts, not downloads.</p>
 {% if item.date %} ({{ item.date }}){% endif %}
 {% if section.video %} — {{ "{:,}".format(item.metadata.get('views', 0) or 0) }} views{% endif %}
 {% if item.description %}<br>{{ item.description | striptags | truncate(300) }}{% endif %}</li>{% endfor %}
-</ul>{% else %}<p class="note">No data available for this period.</p>{% endif %}
+</ul>{% elif section.name == 'analytics' and opens %}
+<p class="note">No additional snapshot data available.</p>
+{% else %}<p class="note">No data available for this period.</p>{% endif %}
 {% endfor %}
 </body></html>"""
 

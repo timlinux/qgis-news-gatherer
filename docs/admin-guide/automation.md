@@ -106,8 +106,8 @@ Without it the run still succeeds; the translations section is simply empty.
 
 ## Why Nix in CI
 
-The report job installs Nix and runs `nix run .#report-pdf`, rather than
-pip-installing WeasyPrint. The flake pins the Noto font set, including CJK and
+The report job uses `nix develop` to run the gatherer and save both PDF and
+JSON, rather than pip-installing WeasyPrint. The flake pins the Noto font set, including CJK and
 colour emoji. Community content routinely contains both, and without those
 faces the PDF fills with missing-glyph boxes. Using the flake means the
 published PDF is byte-for-byte the kind of thing a maintainer builds locally.
