@@ -1238,7 +1238,7 @@ class ShowNotesGenerator:
         """Load a file as a base64-encoded string, searching common locations."""
         import base64
 
-        project_root = Path(__file__).parent.parent.parent.parent
+        project_root = Path(__file__).parent.parent.parent
 
         for filename in filenames:
             search_paths = [

@@ -13,8 +13,10 @@ summary with the regular sections and the top collected videos across the year.
 The summary uses the monthly structured data, deduplicates items, and labels
 rolling figures as snapshots rather than adding them together. Monthly QGIS
 opens are totaled only when every month is available; downloads by platform
-are not available from the current sources. December is gathered afresh, so it
-only includes news available when the job runs.
+and calendar-month downloads by plugin are not available from the current
+sources. Release splash screens and changelog links are derived from recognised
+QGIS release tags and need network access when rendering. December is gathered
+afresh, so it only includes news available when the job runs.
 
 The annual workflow can also be run manually:
 
@@ -22,6 +24,15 @@ The annual workflow can also be run manually:
 gh workflow run annual-report.yml
 gh workflow run annual-report.yml -f year=2025
 ```
+
+To render locally from archived monthly JSON and PDF files:
+
+```bash
+nix run .#annual-summary -- 2025 --reports-dir annual-months --output qgis-news-2025-summary.pdf
+nix run .#annual-report -- 2025 --reports-dir annual-months --output qgis-news-2025.pdf
+```
+
+Both commands accept `--last-month` for a partial year (default: 12).
 
 For the current year, a manual run includes January through the current month;
 for a past year it includes all twelve months. Future years are rejected.
