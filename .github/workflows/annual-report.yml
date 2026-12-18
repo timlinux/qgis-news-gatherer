@@ -80,12 +80,21 @@ jobs:
           for number in $(seq 1 "$((10#$LAST_MONTH))"); do
             month="$(printf '%s-%02d' "$YEAR" "$number")"
             published=".gh-pages/reports/qgis-news-$month.pdf"
+            published_data=".gh-pages/reports/qgis-news-$month.json"
             # Always refresh the current month, which may not have ended yet.
             if [ "$month" != "$(date -u +%Y-%m)" ] && [ -f "$published" ]; then
               cp "$published" "annual-months/qgis-news-$month.pdf"
+              if [ -f "$published_data" ]; then
+                cp "$published_data" "annual-months/qgis-news-$month.json"
+              else
+                echo "::warning::No archived data for $month; backfilling from live sources."
+                nix develop --command python -m qgis_news_gatherer.cli --month "$month" \
+                  --format json --output "annual-months/qgis-news-$month.json"
+              fi
             else
-              nix run .#report-pdf "$month"
-              mv "qgis-news-$month.pdf" "annual-months/"
+              nix develop --command python -m qgis_news_gatherer.cli --month "$month" \
+                --format pdf --output "annual-months/qgis-news-$month.pdf" \
+                --json-output "annual-months/qgis-news-$month.json"
             fi
           done
           rm -rf .gh-pages
@@ -100,12 +109,17 @@ jobs:
           nix develop --command python scripts/generate_annual_report.py "$YEAR" \
             --last-month "$((10#$LAST_MONTH))" --reports-dir annual-months \
             --output "docs/reports/qgis-news-$YEAR.pdf"
+          nix develop --command python scripts/generate_annual_summary.py "$YEAR" \
+            --last-month "$((10#$LAST_MONTH))" --reports-dir annual-months \
+            --output "docs/reports/qgis-news-$YEAR-summary.pdf"
 
       - name: Keep a copy as a workflow artifact
         uses: actions/upload-artifact@v4
         with:
           name: qgis-news-${{ steps.target.outputs.year }}
-          path: docs/reports/qgis-news-${{ steps.target.outputs.year }}.pdf
+          path: |
+            docs/reports/qgis-news-${{ steps.target.outputs.year }}.pdf
+            docs/reports/qgis-news-${{ steps.target.outputs.year }}-summary.pdf
           retention-days: 90
 
       - name: Publish the site with the new report
@@ -122,5 +136,6 @@ jobs:
             echo
             echo "Published to the [report archive](https://timlinux.github.io/qgis-news-gatherer/reports/)."
             echo
-            echo "- [Direct PDF](https://timlinux.github.io/qgis-news-gatherer/reports/qgis-news-$YEAR.pdf)"
+            echo "- [Detailed report PDF](https://timlinux.github.io/qgis-news-gatherer/reports/qgis-news-$YEAR.pdf)"
+            echo "- [Summary report PDF](https://timlinux.github.io/qgis-news-gatherer/reports/qgis-news-$YEAR-summary.pdf)"
           } >> "$GITHUB_STEP_SUMMARY"
