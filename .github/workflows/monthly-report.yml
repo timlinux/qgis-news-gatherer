@@ -99,7 +99,9 @@ jobs:
           TRANSIFEX_TOKEN: ${{ secrets.TRANSIFEX_TOKEN }}
         run: |
           set -euo pipefail
-          nix run .#report-pdf "${{ steps.month.outputs.month }}"
+          month="${{ steps.month.outputs.month }}"
+          nix develop --command python -m qgis_news_gatherer.cli --month "$month" \
+            --format pdf --output "qgis-news-$month.pdf" --json-output "qgis-news-$month.json"
           ls -la qgis-news-*.pdf
 
       - name: Stage the report for publication
@@ -108,6 +110,7 @@ jobs:
           month="${{ steps.month.outputs.month }}"
           mkdir -p docs/reports
           cp "qgis-news-$month.pdf" "docs/reports/qgis-news-$month.pdf"
+          cp "qgis-news-$month.json" "docs/reports/qgis-news-$month.json"
 
       - name: Keep a copy as a workflow artifact
         uses: actions/upload-artifact@v4
