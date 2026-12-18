@@ -7,11 +7,14 @@ The last Thursday of every month at 06:00 UTC, a GitHub Action gathers the
 month, renders the PDF and publishes it to the [report
 archive](../reports/index.md).
 
-An annual year-to-date report is published on **17 December at 12:00 WET**
-(12:00 UTC). It combines January through December as bookmarked monthly
-reports, using the published PDFs where available and gathering any missing
-months. December is gathered afresh, so it only includes news available when
-the job runs. The same archive and publication lock are used for both jobs.
+Two annual year-to-date reports are published on **17 December at 12:00 WET**
+(12:00 UTC): a detailed report combining the bookmarked monthly PDFs and a
+summary with the regular sections and the top collected videos across the year.
+The summary uses the monthly structured data, deduplicates items, and labels
+rolling figures as snapshots rather than adding them together. Monthly QGIS
+opens are totaled only when every month is available; downloads by platform
+are not available from the current sources. December is gathered afresh, so it
+only includes news available when the job runs.
 
 The annual workflow can also be run manually:
 
@@ -22,9 +25,11 @@ gh workflow run annual-report.yml -f year=2025
 
 For the current year, a manual run includes January through the current month;
 for a past year it includes all twelve months. Future years are rejected.
-When a monthly PDF is missing, it must be regenerated from live sources.
-Historical feeds and YouTube results may no longer be available, so these
-backfilled months can be incomplete.
+When a monthly PDF or its structured data is missing, it must be regenerated
+from live sources. Older reports published before structured data was archived
+also require backfilling for the summary, even if their PDFs exist. Historical
+feeds and YouTube results may no longer be available, so these backfilled
+months and the summary rankings can be incomplete.
 
 ```mermaid
 graph LR
@@ -101,8 +106,8 @@ Without it the run still succeeds; the translations section is simply empty.
 
 ## Why Nix in CI
 
-The report job installs Nix and runs `nix run .#report-pdf`, rather than
-pip-installing WeasyPrint. The flake pins the Noto font set, including CJK and
+The report job uses `nix develop` to run the gatherer and save both PDF and
+JSON, rather than pip-installing WeasyPrint. The flake pins the Noto font set, including CJK and
 colour emoji. Community content routinely contains both, and without those
 faces the PDF fills with missing-glyph boxes. Using the flake means the
 published PDF is byte-for-byte the kind of thing a maintainer builds locally.
@@ -116,8 +121,8 @@ The PDFs live on the `gh-pages` branch under `reports/`, which is also where
 the site itself is published. Every build therefore:
 
 1. checks out `gh-pages` into a temporary path,
-2. copies existing `reports/*.pdf` into `docs/reports/` with `cp -n`, so a
-   report generated earlier in the same run wins,
+2. copies existing `reports/*.pdf` and monthly `reports/*.json` into
+   `docs/reports/` with `cp -n`, so data generated earlier in the same run wins,
 3. regenerates `docs/reports/index.md` from whatever is now on disk,
 4. builds and deploys with `keep_files: true`.
 

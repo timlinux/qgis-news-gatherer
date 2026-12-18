@@ -20,7 +20,7 @@ import re
 from datetime import date
 from pathlib import Path
 
-REPORT_RE = re.compile(r"^qgis-news-(\d{4})(?:-(\d{2}))?\.pdf$")
+REPORT_RE = re.compile(r"^qgis-news-(\d{4})(?:-(\d{2}|summary))?\.pdf$")
 
 MONTH_NAMES = (
     "January",
@@ -46,7 +46,7 @@ HEADER = """<!-- SPDX-FileCopyrightText: 2026 Kartoza <info@kartoza.com> -->
 Every month the gatherer runs on the last Thursday and publishes the report
 here. Each PDF is the full slide deck: releases, merged pull requests,
 community activity, analytics charts and the YouTube round-up for that month.
-An annual year-to-date roundup is published on 17 December.
+Detailed and summary year-to-date reports are published on 17 December.
 """
 
 EMPTY_BODY = """
@@ -71,15 +71,18 @@ Made with 💗 by [Kartoza](https://kartoza.com) &middot;
 class Report:
     """One published monthly or annual report PDF."""
 
-    def __init__(self, path: Path, year: int, month: int) -> None:
+    def __init__(self, path: Path, year: int, month: int, summary: bool = False) -> None:
         self.path = path
         self.year = year
         self.month = month
+        self.summary = summary
 
     @property
     def month_name(self) -> str:
         """Full month name, e.g. "August"."""
-        return MONTH_NAMES[self.month - 1] if self.month else "Year in Review"
+        if self.summary:
+            return "Year in Review — Summary"
+        return MONTH_NAMES[self.month - 1] if self.month else "Year in Review — Detailed"
 
     @property
     def title(self) -> str:
@@ -92,9 +95,9 @@ class Report:
         return self.path.stat().st_size / 1_000_000
 
     @property
-    def sort_key(self) -> tuple[int, int]:
+    def sort_key(self) -> tuple[int, int, int]:
         """Chronological sort key."""
-        return (self.year, self.month * 2 if self.month else 23)
+        return (self.year, self.month * 2 if self.month else 23, not self.summary)
 
 
 def find_reports(reports_dir: Path) -> list[Report]:
@@ -105,10 +108,12 @@ def find_reports(reports_dir: Path) -> list[Report]:
         if not match:
             continue
         year = int(match.group(1))
-        month = int(match.group(2)) if match.group(2) is not None else 0
-        if match.group(2) is not None and not 1 <= month <= 12:
+        suffix = match.group(2)
+        summary = suffix == "summary"
+        month = int(suffix) if suffix and not summary else 0
+        if suffix and not summary and not 1 <= month <= 12:
             continue
-        reports.append(Report(path, year, month))
+        reports.append(Report(path, year, month, summary))
     return sorted(reports, key=lambda r: r.sort_key, reverse=True)
 
 

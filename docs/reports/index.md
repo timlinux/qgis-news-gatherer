@@ -7,7 +7,7 @@
 Every month the gatherer runs on the last Thursday and publishes the report
 here. Each PDF is the full slide deck: releases, merged pull requests,
 community activity, analytics charts and the YouTube round-up for that month.
-An annual year-to-date roundup is published on 17 December.
+Detailed and summary year-to-date reports are published on 17 December.
 
 <div class="kz-empty-note" markdown>
 

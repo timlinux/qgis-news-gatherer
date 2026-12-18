@@ -139,6 +139,12 @@ def parse_month(value: str) -> date:
     is_flag=True,
     help="Force fresh data fetch, bypassing cache",
 )
+@click.option(
+    "--json-output",
+    type=click.Path(path_type=Path),
+    default=None,
+    help="Also save the collected data as JSON",
+)
 @click.version_option(version=__version__)
 def main(
     month_str: str | None,
@@ -150,6 +156,7 @@ def main(
     show_chapters: bool,
     show_youtube_desc: bool,
     force: bool,
+    json_output: Path | None,
 ) -> None:
     """QGIS Monthly News Gatherer - Generate YouTube Show Notes.
 
@@ -219,6 +226,7 @@ def main(
             show_chapters,
             show_youtube_desc,
             force,
+            json_output,
         )
     )
 
@@ -230,6 +238,7 @@ async def run_collection(
     show_chapters: bool,
     show_youtube_desc: bool,
     force: bool = False,
+    json_output: Path | None = None,
 ) -> None:
     """Run the async collection process."""
     report = ShowNotesGenerator(config.target_month, console)
@@ -260,6 +269,9 @@ async def run_collection(
             progress.advance(task)
 
         await asyncio.gather(*[collect_with_progress(c) for c in collectors])
+
+    if json_output:
+        report.save(json_output, format="json")
 
     # Handle special display modes
     if show_chapters:

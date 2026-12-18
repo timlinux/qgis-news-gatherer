@@ -43,6 +43,7 @@ runs:
           # -n so a report generated earlier in this run is not clobbered by
           # the copy already on gh-pages.
           cp -n .gh-pages/reports/qgis-news-*.pdf docs/reports/ 2>/dev/null || true
+          cp -n .gh-pages/reports/qgis-news-*.json docs/reports/ 2>/dev/null || true
         fi
         rm -rf .gh-pages
         echo "Reports available for this build:"

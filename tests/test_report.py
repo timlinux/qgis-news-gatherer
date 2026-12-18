@@ -10,7 +10,34 @@ from datetime import date
 import pytest
 
 from qgis_news_gatherer.collectors.base import CollectorResult, NewsItem
+from qgis_news_gatherer.config import ReportConfig
 from qgis_news_gatherer.report import ShowNotesGenerator
+
+
+async def test_pdf_and_json_use_same_collection(tmp_path, monkeypatch):
+    """The structured archive contains the same collection used for the PDF."""
+    from qgis_news_gatherer import cli
+
+    class Collector:
+        def __init__(self, config, console):
+            pass
+
+        async def safe_collect(self, force=False):
+            assert not force
+            return CollectorResult("releases", "Releases", [NewsItem(title="Release")])
+
+        async def close(self):
+            pass
+
+    monkeypatch.setattr(cli, "COLLECTORS", {"releases": Collector})
+    monkeypatch.setattr(
+        ShowNotesGenerator,
+        "generate_pdf",
+        lambda self, path: path.write_text(self.results[0].items[0].title),
+    )
+    pdf, data = tmp_path / "report.pdf", tmp_path / "report.json"
+    await cli.run_collection(ReportConfig(date(2024, 1, 1)), pdf, "pdf", False, False, False, data)
+    assert pdf.read_text() == json.loads(data.read_text())["sections"][0]["items"][0]["title"]
 
 
 class TestShowNotesGenerator:
