@@ -1590,20 +1590,25 @@
 <p>The last Thursday of every month at 06:00 UTC, a GitHub Action gathers the
 month, renders the PDF and publishes it to the <a href="../../reports/">report
 archive</a>.</p>
-<p>An annual year-to-date report is published on <strong>17 December at 12:00 WET</strong>
-(12:00 UTC). It combines January through December as bookmarked monthly
-reports, using the published PDFs where available and gathering any missing
-months. December is gathered afresh, so it only includes news available when
-the job runs. The same archive and publication lock are used for both jobs.</p>
+<p>Two annual year-to-date reports are published on <strong>17 December at 12:00 WET</strong>
+(12:00 UTC): a detailed report combining the bookmarked monthly PDFs and a
+summary with the regular sections and the top collected videos across the year.
+The summary uses the monthly structured data, deduplicates items, and labels
+rolling figures as snapshots rather than adding them together. Monthly QGIS
+opens are totaled only when every month is available; downloads by platform
+are not available from the current sources. December is gathered afresh, so it
+only includes news available when the job runs.</p>
 <p>The annual workflow can also be run manually:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>gh<span class="w"> </span>workflow<span class="w"> </span>run<span class="w"> </span>annual-report.yml
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>gh<span class="w"> </span>workflow<span class="w"> </span>run<span class="w"> </span>annual-report.yml<span class="w"> </span>-f<span class="w"> </span><span class="nv">year</span><span class="o">=</span><span class="m">2025</span>
 </span></code></pre></div>
 <p>For the current year, a manual run includes January through the current month;
 for a past year it includes all twelve months. Future years are rejected.
-When a monthly PDF is missing, it must be regenerated from live sources.
-Historical feeds and YouTube results may no longer be available, so these
-backfilled months can be incomplete.</p>
+When a monthly PDF or its structured data is missing, it must be regenerated
+from live sources. Older reports published before structured data was archived
+also require backfilling for the summary, even if their PDFs exist. Historical
+feeds and YouTube results may no longer be available, so these backfilled
+months and the summary rankings can be incomplete.</p>
 <pre class="mermaid"><code>graph LR
     A[Schedule: daily, 22nd-31st] --&gt; B{Last Thursday?}
     B -- no --&gt; C[Skip]
@@ -1672,8 +1677,8 @@ no Shorts.</p>
 </span></code></pre></div>
 <p>Without it the run still succeeds; the translations section is simply empty.</p>
 <h2 id="why-nix-in-ci">Why Nix in CI<a class="headerlink" href="#why-nix-in-ci" title="Permanent link">&para;</a></h2>
-<p>The report job installs Nix and runs <code>nix run .#report-pdf</code>, rather than
-pip-installing WeasyPrint. The flake pins the Noto font set, including CJK and
+<p>The report job uses <code>nix develop</code> to run the gatherer and save both PDF and
+JSON, rather than pip-installing WeasyPrint. The flake pins the Noto font set, including CJK and
 colour emoji. Community content routinely contains both, and without those
 faces the PDF fills with missing-glyph boxes. Using the flake means the
 published PDF is byte-for-byte the kind of thing a maintainer builds locally.</p>
@@ -1684,8 +1689,8 @@ only needs MkDocs.</p>
 the site itself is published. Every build therefore:</p>
 <ol>
 <li>checks out <code>gh-pages</code> into a temporary path,</li>
-<li>copies existing <code>reports/*.pdf</code> into <code>docs/reports/</code> with <code>cp -n</code>, so a
-   report generated earlier in the same run wins,</li>
+<li>copies existing <code>reports/*.pdf</code> and monthly <code>reports/*.json</code> into
+   <code>docs/reports/</code> with <code>cp -n</code>, so data generated earlier in the same run wins,</li>
 <li>regenerates <code>docs/reports/index.md</code> from whatever is now on disk,</li>
 <li>builds and deploys with <code>keep_files: true</code>.</li>
 </ol>
