@@ -89,6 +89,8 @@
             echo "  nix run .#report-pdf-no-cache - Generate PDF, bypass cache"
             echo "  nix run .#report-html  - Generate HTML show notes (optional: YYYY-MM)"
             echo "  nix run .#report-youtube - Show YouTube description (optional: YYYY-MM)"
+            echo "  nix run .#annual-summary -- YEAR --reports-dir DIR --output FILE"
+            echo "  nix run .#annual-report -- YEAR --reports-dir DIR --output FILE"
             echo "  nix run .#test         - Run tests"
             echo "  nix run .#lint         - Run linter"
             echo "  nix run .#format       - Format code"
@@ -166,6 +168,22 @@
           report-youtube = {
             type = "app";
             program = runGatherer ''--show-youtube-desc'';
+          };
+
+          annual-summary = {
+            type = "app";
+            program = toString (pkgs.writeShellScript "annual-summary" ''
+              export PYTHONPATH="${srcDir}/src:$PYTHONPATH"
+              export FONTCONFIG_FILE="${fontsConf}"
+              exec ${python}/bin/python "${srcDir}/scripts/generate_annual_summary.py" "$@"
+            '');
+          };
+
+          annual-report = {
+            type = "app";
+            program = toString (pkgs.writeShellScript "annual-report" ''
+              exec ${python}/bin/python "${srcDir}/scripts/generate_annual_report.py" "$@"
+            '');
           };
 
           test = {

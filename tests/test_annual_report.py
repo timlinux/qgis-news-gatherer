@@ -168,3 +168,58 @@ def test_summary_rejects_wrong_target_month(tmp_path):
     )
     with pytest.raises(ValueError, match="Incorrect target month"):
         build_summary(2024, 2, tmp_path)
+
+
+def test_summary_retains_all_feed_items_and_latest_qep_status(tmp_path):
+    feed = [
+        {
+            "title": f"Feed item {i:02d}",
+            "url": f"https://example.org/feed/{i}",
+            "date": "2024-01-15",
+        }
+        for i in range(35)
+    ]
+    qep = {
+        "title": "[Open] Proposal",
+        "url": "https://example.org/qep/1",
+        "date": "2024-01-10",
+        "metadata": {"state": "open", "merged": False},
+    }
+    _write_month(tmp_path, 1, [_section("news_feed", feed), _section("qeps", [qep])])
+    qep = {**qep, "title": "[Merged] Proposal", "metadata": {"merged": True}}
+    _write_month(tmp_path, 2, [_section("qeps", [qep])])
+
+    summary = build_summary(2024, 2, tmp_path)
+    sections = {section["name"]: section for section in summary["sections"]}
+    assert len(sections["news_feed"]["items"]) == 35
+    assert sections["qeps"]["items"][0]["title"] == "[Merged] Proposal"
+    assert summary["timeline"][0]["news"] == 35
+
+    output = tmp_path / "summary.pdf"
+    generate_annual_summary(2024, 2, tmp_path, output)
+    text = " ".join(page.extract_text() for page in PdfReader(output).pages)
+    assert "Spatial without Compromise" in " ".join(text.split())
+    assert "Feed item 00" in text and "Feed item 34" in text
+    assert "[Merged] Proposal" in text
+
+
+def test_summary_release_links_are_derived_from_valid_tags(tmp_path):
+    _write_month(
+        tmp_path,
+        1,
+        [
+            _section(
+                "releases",
+                [
+                    {"title": "4.4.0", "metadata": {"tag_name": "final-4_4_0"}},
+                    {"title": "Other", "metadata": {"tag_name": "../../other"}},
+                ],
+            )
+        ],
+    )
+    releases = build_summary(2024, 1, tmp_path)["sections"][0]["items"]
+    assert releases[0]["splash_url"] == (
+        "https://raw.githubusercontent.com/qgis/QGIS/final-4_4_0/images/splash/splash.png"
+    )
+    assert releases[0]["changelog_url"] == "https://changelog.qgis.org/en/qgis/version/4.4"
+    assert "splash_url" not in releases[1]
